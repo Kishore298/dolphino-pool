@@ -1,22 +1,36 @@
+const mongoose = require('mongoose');
 const Project = require('../models/Project');
+const Service = require('../models/Service');
 
 // @desc    Get all projects
 // @route   GET /api/projects
 // @access  Public
 const getProjects = async (req, res) => {
     try {
-        const { category, featured, limit } = req.query;
+        const { category, service, featured, limit } = req.query;
         let query = {};
         
         if (category && category !== 'All') {
             query.category = category;
+        }
+
+        if (service && service !== 'All') {
+            if (mongoose.Types.ObjectId.isValid(service)) {
+                query.relatedServices = service;
+            } else {
+                const serviceDoc = await Service.findOne({ slug: service }).select('_id');
+                if (!serviceDoc) {
+                    return res.json([]);
+                }
+                query.relatedServices = serviceDoc._id;
+            }
         }
         
         if (featured === 'true') {
             query.isFeatured = true;
         }
 
-        let projectsQuery = Project.find(query).sort({ createdAt: -1 }).populate('relatedServices', 'name slug');
+        let projectsQuery = Project.find(query).sort({ createdAt: -1 }).populate('relatedServices', 'name slug category');
         
         if (limit) {
             projectsQuery = projectsQuery.limit(parseInt(limit));

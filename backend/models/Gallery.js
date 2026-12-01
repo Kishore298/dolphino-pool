@@ -25,6 +25,10 @@ const gallerySchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Project'
     },
+    service: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Service'
+    },
     displayOrder: {
         type: Number,
         default: 0

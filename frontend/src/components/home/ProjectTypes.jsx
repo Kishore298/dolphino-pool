@@ -1,39 +1,67 @@
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { FiArrowRight, FiCompass } from 'react-icons/fi';
 
-const ProjectTypes = () => {
-    const types = [
-        { name: 'Homes & Villas', image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=80&w=800&auto=format&fit=crop' },
-        { name: 'Farmhouses', image: 'https://images.unsplash.com/photo-1523217582562-09d0def993a6?q=80&w=800&auto=format&fit=crop' },
-        { name: 'Resorts', image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=800&auto=format&fit=crop' },
-        { name: 'Hotels', image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop' },
-        { name: 'Schools & Institutions', image: 'https://images.unsplash.com/photo-1519451996163-e5e54bb3f13f?q=80&w=800&auto=format&fit=crop' },
-        { name: 'Commercial Spaces', image: 'https://images.unsplash.com/photo-1600607688969-a5bfcd64bd40?q=80&w=800&auto=format&fit=crop' }
-    ];
+const FALLBACK_SPACES = [
+    { name: 'Homes & Villas', description: 'Bespoke backyard pools and private plunge pools crafted for modern residences.' },
+    { name: 'Farmhouses', description: 'Expansive leisure pools and natural waterfall setups for weekend retreats.' },
+    { name: 'Resorts', description: 'Statement infinity pools, rain dance zones, and signature water features.' },
+    { name: 'Hotels', description: 'Architectural pool decks and cascading fountains built for hospitality.' },
+    { name: 'Schools & Institutions', description: 'Safe, durable, regulation-ready civil and FRP training pools.' },
+    { name: 'Commercial Spaces', description: 'Striking entrance fountains and recreational water installations.' }
+];
+
+const ProjectTypes = ({ settings }) => {
+    const spaces = Array.isArray(settings?.spacesWeTransform) && settings.spacesWeTransform.length > 0
+        ? settings.spacesWeTransform
+        : FALLBACK_SPACES;
 
     return (
-        <section className="section-padding bg-white">
-            <div className="text-center max-w-3xl mx-auto mb-16">
+        <section className="section-padding bg-gray-50">
+            <div className="text-center max-w-3xl mx-auto mb-14">
                 <h2 className="text-sm font-bold text-secondary uppercase tracking-wider mb-2">Versatile Solutions</h2>
                 <h3 className="text-2xl md:text-5xl font-bold text-primary mb-4">Spaces We Transform</h3>
+                <p className="text-gray-600 text-sm md:text-base">
+                    Tailored aquatic engineering and water-feature designs across residential, hospitality, and commercial environments.
+                </p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-                {types.map((type, index) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {spaces.map((space, index) => (
                     <motion.div
-                        key={index}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
+                        key={space._id || `${space.name}-${index}`}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.4, delay: index * 0.1 }}
-                        className="relative rounded-xl overflow-hidden aspect-square group cursor-pointer"
+                        transition={{ duration: 0.4, delay: Math.min(index * 0.06, 0.3) }}
+                        className="group bg-white rounded-2xl p-7 border border-gray-100 shadow-sm hover:shadow-xl hover:border-secondary/40 transition-all duration-300 flex flex-col justify-between"
                     >
-                        <img 
-                            src={type.image} 
-                            alt={type.name} 
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-navy-900/80 via-navy-900/20 to-transparent flex items-end p-4 md:p-6">
-                            <h4 className="text-white font-bold text-lg md:text-xl drop-shadow-md">{type.name}</h4>
+                        <div>
+                            <div className="flex items-center justify-between mb-5">
+                                <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-aqua-light text-secondary font-bold text-base group-hover:bg-secondary group-hover:text-white transition-colors">
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
+                                <FiCompass className="text-gray-300 group-hover:text-secondary transition-colors text-xl" />
+                            </div>
+
+                            <h4 className="text-xl font-bold text-primary mb-2 group-hover:text-secondary transition-colors">
+                                {space.name}
+                            </h4>
+
+                            {space.description && (
+                                <p className="text-gray-600 text-sm leading-relaxed">
+                                    {space.description}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="mt-6 pt-4 border-t border-gray-100">
+                            <Link
+                                to="/contact"
+                                className="inline-flex items-center text-xs font-bold uppercase tracking-wider text-secondary group-hover:text-primary transition-colors"
+                            >
+                                Plan a Project <FiArrowRight className="ml-1.5 transform group-hover:translate-x-1 transition-transform" />
+                            </Link>
                         </div>
                     </motion.div>
                 ))}

@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const Gallery = require('../models/Gallery');
+const Service = require('../models/Service');
 const cloudinary = require('../utils/cloudinary');
 
 // @desc    Get all gallery images
@@ -6,14 +8,33 @@ const cloudinary = require('../utils/cloudinary');
 // @access  Public
 const getGallery = async (req, res) => {
     try {
-        const { category, limit } = req.query;
-        let query = { isPublished: true };
+        const { category, service, mediaType, limit, includeUnpublished } = req.query;
+        let query = includeUnpublished === 'true' ? {} : { isPublished: true };
         
         if (category && category !== 'All') {
             query.category = category;
         }
 
-        let galleryQuery = Gallery.find(query).sort({ displayOrder: 1, createdAt: -1 });
+        if (mediaType && ['image', 'video'].includes(mediaType)) {
+            query.mediaType = mediaType;
+        }
+
+        if (service && service !== 'All') {
+            if (mongoose.Types.ObjectId.isValid(service)) {
+                query.service = service;
+            } else {
+                const serviceDoc = await Service.findOne({ slug: service }).select('_id');
+                if (!serviceDoc) {
+                    return res.json([]);
+                }
+                query.service = serviceDoc._id;
+            }
+        }
+
+        let galleryQuery = Gallery.find(query)
+            .sort({ displayOrder: 1, createdAt: -1 })
+            .populate('service', 'name slug category')
+            .populate('project', 'name slug');
         
         if (limit) {
             galleryQuery = galleryQuery.limit(parseInt(limit));
@@ -26,12 +47,19 @@ const getGallery = async (req, res) => {
     }
 };
 
+const sanitizeGalleryPayload = (body) => {
+    const payload = { ...body };
+    if (payload.service === '') payload.service = null;
+    if (payload.project === '') payload.project = null;
+    return payload;
+};
+
 // @desc    Add gallery image
 // @route   POST /api/gallery
 // @access  Private
 const addGalleryImage = async (req, res) => {
     try {
-        const gallery = new Gallery(req.body);
+        const gallery = new Gallery(sanitizeGalleryPayload(req.body));
         const createdGallery = await gallery.save();
         res.status(201).json(createdGallery);
     } catch (error) {
@@ -44,7 +72,11 @@ const addGalleryImage = async (req, res) => {
 // @access  Private
 const updateGalleryImage = async (req, res) => {
     try {
-        const gallery = await Gallery.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after' });
+        const gallery = await Gallery.findByIdAndUpdate(
+            req.params.id,
+            sanitizeGalleryPayload(req.body),
+            { returnDocument: 'after' }
+        );
         if (gallery) {
             res.json(gallery);
         } else {

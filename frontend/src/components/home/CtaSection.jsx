@@ -1,11 +1,20 @@
 import { Link } from 'react-router-dom';
 import { FaPhoneAlt } from 'react-icons/fa';
 
-const CtaSection = ({ settings }) => {
+const CtaSection = ({ settings, fallbackImage }) => {
+    const bgImage = settings?.heroImage || fallbackImage;
+
     return (
-        <section className="py-24 bg-primary text-white text-center px-4 relative overflow-hidden">
-            <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-10"></div>
-            
+        <section className="py-24 bg-gradient-to-br from-navy-900 via-primary to-secondary/90 text-white text-center px-4 relative overflow-hidden">
+            {bgImage && (
+                <img
+                    src={bgImage}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover opacity-10 pointer-events-none"
+                />
+            )}
+
             <div className="relative z-10 max-w-3xl mx-auto">
                 <h2 className="text-2xl md:text-5xl lg:text-6xl font-bold mb-6">Ready to Build Your Dream Pool?</h2>
                 <p className="text-lg text-gray-300 mb-10">

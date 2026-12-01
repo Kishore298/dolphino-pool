@@ -1,34 +1,95 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX } from 'react-icons/fi';
+import { useSearchParams } from 'react-router-dom';
+import { FiGrid, FiImage, FiVideo } from 'react-icons/fi';
 import api from '../utils/api';
 import SEO from '../components/SEO';
+import { buildWorksList } from '../utils/media';
+import WorkMediaCard from '../components/WorkMediaCard';
+import MediaLightbox from '../components/MediaLightbox';
 
 const Gallery = () => {
-    const [images, setImages] = useState([]);
+    const [projects, setProjects] = useState([]);
+    const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [filter, setFilter] = useState('All');
-    const [selectedImage, setSelectedImage] = useState(null);
+    const [lightboxIndex, setLightboxIndex] = useState(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const activeServiceSlug = searchParams.get('service') || 'All';
+    const activeCategory = searchParams.get('category') || 'All';
+    const activeType = searchParams.get('type') || 'all'; // 'all' | 'image' | 'video'
 
     useEffect(() => {
-        const fetchGallery = async () => {
+        const fetchGalleryData = async () => {
             try {
-                const { data } = await api.get('/gallery');
-                setImages(data);
+                const [projectsRes, servicesRes] = await Promise.all([
+                    api.get('/projects'),
+                    api.get('/services')
+                ]);
+                setProjects((projectsRes.data || []).filter(p => p.isPublished !== false));
+                setServices((servicesRes.data || []).filter(s => s.isPublished !== false));
             } catch (error) {
                 console.error(error);
             } finally {
                 setLoading(false);
             }
         };
-        fetchGallery();
+        fetchGalleryData();
     }, []);
 
-    const categories = ['All', 'Swimming Pools', 'FRP Pools', 'Civil Pools', 'Fountains', 'Waterfalls', 'Rain Dance'];
-    
-    const filteredImages = filter === 'All' 
-        ? images 
-        : images.filter(img => img.category === filter);
+    const activeService = useMemo(
+        () => services.find(s => s.slug === activeServiceSlug || s._id === activeServiceSlug) || null,
+        [services, activeServiceSlug]
+    );
+
+    const allMediaItems = useMemo(
+        () => buildWorksList({ services, projects }),
+        [services, projects]
+    );
+
+    const categories = useMemo(
+        () => ['All', ...new Set(allMediaItems.map(item => item.category).filter(Boolean))],
+        [allMediaItems]
+    );
+
+    const scopeFilteredItems = useMemo(() => {
+        return allMediaItems.filter(item => {
+            if (activeService && !item.serviceIds.includes(activeService._id)) {
+                return false;
+            }
+            if (activeCategory !== 'All' && item.category !== activeCategory) {
+                return false;
+            }
+            return true;
+        });
+    }, [allMediaItems, activeService, activeCategory]);
+
+    const photoCount = useMemo(
+        () => scopeFilteredItems.filter(item => item.mediaType === 'image').length,
+        [scopeFilteredItems]
+    );
+    const videoCount = useMemo(
+        () => scopeFilteredItems.filter(item => item.mediaType === 'video').length,
+        [scopeFilteredItems]
+    );
+
+    const filteredItems = useMemo(() => {
+        if (activeType === 'all') return scopeFilteredItems;
+        return scopeFilteredItems.filter(item => item.mediaType === activeType);
+    }, [scopeFilteredItems, activeType]);
+
+    const updateParam = (key, value) => {
+        const next = new URLSearchParams(searchParams);
+        if (!value || value === 'All' || value === 'all') {
+            next.delete(key);
+        } else {
+            next.set(key, value);
+        }
+        if (key === 'service') next.delete('category');
+        if (key === 'category') next.delete('service');
+        setLightboxIndex(null);
+        setSearchParams(next);
+    };
 
     if (loading) {
         return (
@@ -50,127 +111,134 @@ const Gallery = () => {
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Gallery</h1>
                 <p className="text-gray-300 max-w-2xl mx-auto">
-                    A visual showcase of our finest work. Quality craftsmanship captured in every frame.
+                    {activeService
+                        ? `Photos and videos of our ${activeService.name} works.`
+                        : 'A visual showcase of our completed swimming pools and water features.'}
                 </p>
             </div>
 
             <div className="max-w-7xl mx-auto px-4 md:px-8 mt-12">
-                {/* Filters */}
-                <div className="flex flex-wrap justify-center gap-3 mb-12">
-                    {categories.map((cat) => (
+                {/* Service Filters */}
+                {services.length > 0 && (
+                    <div className="mb-6">
+                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 text-center mb-3">
+                            Filter by Service
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => updateParam('service', 'All')}
+                                className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${
+                                    !activeService && activeCategory === 'All'
+                                        ? 'bg-primary text-white shadow-md'
+                                        : 'bg-gray-50 text-gray-600 border border-gray-200 hover:border-secondary hover:text-secondary'
+                                }`}
+                            >
+                                All Services
+                            </button>
+                            {services.map((svc) => (
+                                <button
+                                    type="button"
+                                    key={svc._id}
+                                    onClick={() => updateParam('service', svc.slug)}
+                                    className={`px-5 py-2 rounded-full text-sm font-bold transition-all duration-300 ${
+                                        activeService?._id === svc._id
+                                            ? 'bg-primary text-white shadow-md'
+                                            : 'bg-gray-50 text-gray-600 border border-gray-200 hover:border-secondary hover:text-secondary'
+                                    }`}
+                                >
+                                    {svc.name}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Category & Media Type Controls */}
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-10 pb-6 border-b border-gray-100">
+                    <div className="flex flex-wrap justify-center md:justify-start gap-2">
+                        {categories.filter(c => c !== 'All').map((cat) => (
+                            <button
+                                type="button"
+                                key={cat}
+                                onClick={() => updateParam('category', activeCategory === cat ? 'All' : cat)}
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-300 ${
+                                    activeCategory === cat
+                                        ? 'bg-secondary text-white shadow-sm'
+                                        : 'bg-gray-50 text-gray-600 border border-gray-200 hover:border-secondary hover:text-secondary'
+                                }`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
                         <button
-                            key={cat}
-                            onClick={() => setFilter(cat)}
-                            className={`px-6 py-2 rounded-full text-sm font-bold transition-all duration-300 ${
-                                filter === cat 
-                                    ? 'bg-secondary text-white shadow-md' 
-                                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:border-secondary hover:text-secondary'
+                            type="button"
+                            onClick={() => updateParam('type', 'all')}
+                            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                                activeType === 'all' ? 'bg-secondary text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }`}
                         >
-                            {cat}
+                            <FiGrid /> All ({scopeFilteredItems.length})
                         </button>
-                    ))}
+                        <button
+                            type="button"
+                            onClick={() => updateParam('type', 'image')}
+                            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                                activeType === 'image' ? 'bg-secondary text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                        >
+                            <FiImage /> Photos ({photoCount})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => updateParam('type', 'video')}
+                            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                                activeType === 'video' ? 'bg-secondary text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                        >
+                            <FiVideo /> Videos ({videoCount})
+                        </button>
+                    </div>
                 </div>
 
                 {/* Fixed Height Grid */}
                 <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <AnimatePresence>
-                        {filteredImages.map((item) => (
-                            <motion.div
-                                layout
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.9 }}
-                                transition={{ duration: 0.3 }}
-                                key={item._id}
-                                className="relative rounded-xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-xl transition-shadow h-64 sm:h-72"
-                                onClick={() => setSelectedImage(item)}
-                            >
-                                {item.mediaType === 'video' ? (
-                                    <video 
-                                        src={item.imageUrl} 
-                                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-                                        muted
-                                        loop
-                                        playsInline
-                                        autoPlay
-                                    />
-                                ) : (
-                                    <img 
-                                        src={item.imageUrl} 
-                                        alt={item.title || item.category} 
-                                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-                                        loading="lazy"
-                                    />
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
-                                    <span className="text-secondary text-xs font-bold uppercase tracking-wider mb-1">{item.category}</span>
-                                    {item.title && <h3 className="text-white font-bold text-lg">{item.title}</h3>}
-                                </div>
-                            </motion.div>
+                    <AnimatePresence mode="popLayout">
+                        {filteredItems.map((item, idx) => (
+                            <WorkMediaCard
+                                key={item.id}
+                                item={item}
+                                index={idx}
+                                heightClass="h-64 sm:h-72"
+                                onOpen={() => setLightboxIndex(idx)}
+                            />
                         ))}
                     </AnimatePresence>
                 </motion.div>
-                
-                {filteredImages.length === 0 && (
+
+                {filteredItems.length === 0 && (
                     <div className="text-center py-20 text-gray-500">
-                        <p className="text-xl">No media found for this category.</p>
+                        <p className="text-xl mb-4">No media found for this filter.</p>
+                        <button
+                            type="button"
+                            onClick={() => setSearchParams({})}
+                            className="btn-outline text-sm"
+                        >
+                            Show All Gallery Media
+                        </button>
                     </div>
                 )}
             </div>
 
-            {/* Lightbox */}
-            <AnimatePresence>
-                {selectedImage && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-900/95 backdrop-blur-sm p-4 md:p-8"
-                        onClick={() => setSelectedImage(null)}
-                    >
-                        <button 
-                            className="absolute top-6 right-6 text-white text-4xl hover:text-secondary transition-colors z-50"
-                            onClick={() => setSelectedImage(null)}
-                        >
-                            <FiX />
-                        </button>
-                        
-                        <motion.div
-                            initial={{ scale: 0.9 }}
-                            animate={{ scale: 1 }}
-                            exit={{ scale: 0.9 }}
-                            className="relative max-w-5xl max-h-[90vh] flex flex-col items-center justify-center w-full"
-                            style={{ pointerEvents: 'none' }}
-                        >
-                            {selectedImage.mediaType === 'video' ? (
-                                <video 
-                                    src={selectedImage.imageUrl} 
-                                    className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-                                    controls
-                                    autoPlay
-                                    style={{ pointerEvents: 'auto' }}
-                                    onClick={(e) => e.stopPropagation()}
-                                />
-                            ) : (
-                                <img 
-                                    src={selectedImage.imageUrl} 
-                                    alt={selectedImage.title || selectedImage.category} 
-                                    className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-                                    style={{ pointerEvents: 'auto' }}
-                                    onClick={(e) => e.stopPropagation()}
-                                />
-                            )}
-                            <div className="mt-4 text-center" style={{ pointerEvents: 'auto' }} onClick={(e) => e.stopPropagation()}>
-                                <span className="inline-block bg-secondary text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
-                                    {selectedImage.category}
-                                </span>
-                                {selectedImage.title && <h3 className="text-white font-bold text-xl">{selectedImage.title}</h3>}
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            <MediaLightbox
+                items={filteredItems}
+                activeIndex={lightboxIndex}
+                onClose={() => setLightboxIndex(null)}
+                onNavigate={setLightboxIndex}
+            />
         </motion.div>
     );
 };

@@ -24,7 +24,6 @@ import AdminLogin from './pages/admin/AdminLogin';
 import Dashboard from './pages/admin/Dashboard';
 import ManageProjects from './pages/admin/ManageProjects';
 import ManageServices from './pages/admin/ManageServices';
-import ManageGallery from './pages/admin/ManageGallery';
 import ManageTestimonials from './pages/admin/ManageTestimonials';
 import ManageEnquiries from './pages/admin/ManageEnquiries';
 import ManageSettings from './pages/admin/ManageSettings';
@@ -61,7 +60,6 @@ function App() {
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="projects" element={<ManageProjects />} />
               <Route path="services" element={<ManageServices />} />
-              <Route path="gallery" element={<ManageGallery />} />
               <Route path="testimonials" element={<ManageTestimonials />} />
               <Route path="enquiries" element={<ManageEnquiries />} />
               <Route path="settings" element={<ManageSettings />} />

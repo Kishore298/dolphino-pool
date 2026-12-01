@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiImage } from 'react-icons/fi';
 import api from '../utils/api';
 import SEO from '../components/SEO';
 
@@ -60,12 +60,18 @@ const Services = () => {
                             transition={{ duration: 0.5, delay: index * 0.1 }}
                             className="bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 group flex flex-col h-full"
                         >
-                            <div className="h-64 overflow-hidden relative">
-                                <img 
-                                    src={service.mainImage || `https://via.placeholder.com/800x600?text=${service.name}`} 
-                                    alt={service.name} 
-                                    className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
-                                />
+                            <div className="h-64 overflow-hidden relative bg-gradient-to-br from-primary/10 to-secondary/20">
+                                {service.mainImage ? (
+                                    <img 
+                                        src={service.mainImage} 
+                                        alt={service.name} 
+                                        className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-secondary/50">
+                                        <FiImage size={40} />
+                                    </div>
+                                )}
                             </div>
                             <div className="p-8 flex-grow flex flex-col">
                                 <h3 className="text-2xl md:text-3xl font-bold text-primary mb-3">{service.name}</h3>

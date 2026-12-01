@@ -7,7 +7,7 @@ const Dashboard = () => {
     const [stats, setStats] = useState({
         projects: 0,
         services: 0,
-        gallery: 0,
+        projectMedia: 0,
         enquiries: 0,
         newEnquiries: 0
     });
@@ -17,17 +17,23 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
-                const [projects, services, gallery, enquiries] = await Promise.all([
+                const [projects, services, enquiries] = await Promise.all([
                     api.get('/projects'),
                     api.get('/services'),
-                    api.get('/gallery'),
                     api.get('/enquiries')
                 ]);
+
+                const totalMedia = (projects.data || []).reduce((acc, p) => {
+                    const mainCount = p.mainImage ? 1 : 0;
+                    const imgCount = p.galleryImages?.length || 0;
+                    const vidCount = p.projectVideos?.length || 0;
+                    return acc + mainCount + imgCount + vidCount;
+                }, 0);
 
                 setStats({
                     projects: projects.data.length,
                     services: services.data.length,
-                    gallery: gallery.data.length,
+                    projectMedia: totalMedia,
                     enquiries: enquiries.data.length,
                     newEnquiries: enquiries.data.filter(e => e.status === 'New').length
                 });
@@ -54,7 +60,7 @@ const Dashboard = () => {
     const statCards = [
         { title: 'Total Projects', value: stats.projects, icon: <FiBriefcase />, color: 'bg-blue-500', link: '/admin/projects' },
         { title: 'Active Services', value: stats.services, icon: <FiTool />, color: 'bg-green-500', link: '/admin/services' },
-        { title: 'Gallery Images', value: stats.gallery, icon: <FiImage />, color: 'bg-purple-500', link: '/admin/gallery' },
+        { title: 'Project Media', value: stats.projectMedia, icon: <FiImage />, color: 'bg-purple-500', link: '/admin/projects' },
         { title: 'New Enquiries', value: stats.newEnquiries, icon: <FiMail />, color: 'bg-red-500', link: '/admin/enquiries' },
     ];
 

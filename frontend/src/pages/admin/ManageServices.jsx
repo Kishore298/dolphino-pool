@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { FiEdit, FiTrash2, FiPlus, FiX, FiUploadCloud, FiArrowLeft, FiArrowRight } from 'react-icons/fi';
+import { FiEdit, FiTrash2, FiPlus, FiX, FiUploadCloud, FiArrowLeft, FiArrowRight, FiImage } from 'react-icons/fi';
 import api from '../../utils/api';
+import { isVideoUrl } from '../../utils/media';
 
 const ManageServices = () => {
     const [services, setServices] = useState([]);
@@ -10,9 +11,13 @@ const ManageServices = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [uploadingImage, setUploadingImage] = useState(false);
+    const [uploadingField, setUploadingField] = useState(null);
 
-    const { register, handleSubmit, reset, setValue, getValues, watch } = useForm();
+    const { register, handleSubmit, reset, setValue, getValues, watch } = useForm({
+        defaultValues: {
+            galleryImages: [],
+        }
+    });
 
     useEffect(() => {
         fetchData();
@@ -32,21 +37,35 @@ const ManageServices = () => {
     const openModal = (service = null) => {
         if (service) {
             setEditingId(service._id);
-            Object.keys(service).forEach(key => {
-                if (key === 'features' || key === 'benefits' || key === 'galleryImages') {
-                    setValue(key, service[key].join('\n'));
-                } else if (key === 'faq') {
-                    setValue(key, JSON.stringify(service[key], null, 2));
-                } else {
-                    setValue(key, service[key]);
-                }
+            reset({
+                name: service.name || '',
+                slug: service.slug || '',
+                category: service.category || 'Swimming Pools',
+                shortDescription: service.shortDescription || '',
+                detailedDescription: service.detailedDescription || '',
+                features: Array.isArray(service.features) ? service.features.join('\n') : '',
+                benefits: Array.isArray(service.benefits) ? service.benefits.join('\n') : '',
+                mainImage: service.mainImage || '',
+                galleryImages: Array.isArray(service.galleryImages) ? service.galleryImages : [],
+                faq: JSON.stringify(service.faq || [], null, 2),
+                displayOrder: service.displayOrder ?? 0,
+                isPublished: service.isPublished !== false,
             });
         } else {
             setEditingId(null);
             reset({
-                name: '', slug: '', category: 'Swimming Pools', shortDescription: '', 
-                detailedDescription: '', features: '', benefits: '', mainImage: '', 
-                galleryImages: '', faq: '[]', displayOrder: 0, isPublished: true
+                name: '',
+                slug: '',
+                category: 'Swimming Pools',
+                shortDescription: '',
+                detailedDescription: '',
+                features: '',
+                benefits: '',
+                mainImage: '',
+                galleryImages: [],
+                faq: '[]',
+                displayOrder: 0,
+                isPublished: true
             });
         }
         setIsModalOpen(true);
@@ -59,8 +78,12 @@ const ManageServices = () => {
     };
 
     const onSubmit = async (data) => {
+        if (!data.mainImage) {
+            toast.error('Please upload a Main Image for the service');
+            return;
+        }
         setIsSubmitting(true);
-        
+
         let parsedFaq = [];
         try {
             parsedFaq = JSON.parse(data.faq || '[]');
@@ -75,7 +98,7 @@ const ManageServices = () => {
             slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''),
             features: data.features ? data.features.split('\n').filter(Boolean) : [],
             benefits: data.benefits ? data.benefits.split('\n').filter(Boolean) : [],
-            galleryImages: data.galleryImages ? data.galleryImages.split('\n').filter(Boolean) : [],
+            galleryImages: Array.isArray(data.galleryImages) ? data.galleryImages.filter(Boolean) : [],
             faq: parsedFaq
         };
 
@@ -109,54 +132,54 @@ const ManageServices = () => {
     };
 
     const handleFileUpload = async (e, field) => {
-        const file = e.target.files[0];
-        if (!file) return;
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
 
-        const formData = new FormData();
-        formData.append('image', file);
-
-        setUploadingImage(true);
+        setUploadingField(field);
         try {
-            const { data } = await api.post('/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            
-            if (field === 'mainImage') {
-                setValue('mainImage', data.url);
-            } else if (field === 'galleryImages') {
-                const currentVal = getValues('galleryImages') || '';
-                const newVal = currentVal ? `${currentVal}\n${data.url}` : data.url;
-                setValue('galleryImages', newVal);
+            const uploadedUrls = [];
+            for (const file of files) {
+                const formData = new FormData();
+                formData.append('image', file);
+                const { data } = await api.post('/upload', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                uploadedUrls.push(data.url);
             }
-            toast.success('Image uploaded successfully');
+
+            if (field === 'mainImage') {
+                setValue('mainImage', uploadedUrls[0], { shouldDirty: true });
+            } else {
+                const currentArr = getValues(field) || [];
+                setValue(field, [...currentArr, ...uploadedUrls], { shouldDirty: true });
+            }
+            toast.success(`${uploadedUrls.length} file${uploadedUrls.length > 1 ? 's' : ''} uploaded successfully`);
         } catch (error) {
-            toast.error('Failed to upload image');
+            toast.error('Failed to upload file(s)');
         } finally {
-            setUploadingImage(false);
+            setUploadingField(null);
+            e.target.value = '';
         }
     };
 
     const moveItem = (field, index, direction) => {
-        const str = getValues(field);
-        if (!str) return;
-        const arr = str.split('\n').filter(Boolean);
+        const arr = [...(getValues(field) || [])];
         if (direction === -1 && index > 0) {
             [arr[index - 1], arr[index]] = [arr[index], arr[index - 1]];
         } else if (direction === 1 && index < arr.length - 1) {
             [arr[index], arr[index + 1]] = [arr[index + 1], arr[index]];
         }
-        setValue(field, arr.join('\n'));
+        setValue(field, arr, { shouldDirty: true });
     };
 
     const removeItem = (field, index) => {
-        const str = getValues(field);
-        if (!str) return;
-        const arr = str.split('\n').filter(Boolean);
+        const arr = [...(getValues(field) || [])];
         arr.splice(index, 1);
-        setValue(field, arr.join('\n'));
+        setValue(field, arr, { shouldDirty: true });
     };
 
-    const watchedGallery = watch('galleryImages')?.split('\n').filter(Boolean) || [];
+    const watchedMainImage = watch('mainImage');
+    const watchedGallery = watch('galleryImages') || [];
 
     if (loading) return <div className="flex justify-center py-10"><div className="w-10 h-10 border-4 border-t-secondary rounded-full animate-spin"></div></div>;
 
@@ -170,7 +193,7 @@ const ManageServices = () => {
                     <FiPlus className="mr-2" /> Add Service
                 </button>
             </div>
-            
+
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
@@ -188,7 +211,13 @@ const ManageServices = () => {
                             {services.map((service) => (
                                 <tr key={service._id} className="hover:bg-gray-50">
                                     <td className="p-4">
-                                        <img src={service.mainImage || 'https://via.placeholder.com/150'} alt={service.name} className="w-16 h-16 object-cover rounded" />
+                                        {service.mainImage ? (
+                                            <img src={service.mainImage} alt={service.name} className="w-16 h-16 object-cover rounded" />
+                                        ) : (
+                                            <div className="w-16 h-16 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                                                <FiImage />
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="p-4 font-bold text-gray-800">{service.name}</td>
                                     <td className="p-4 text-sm text-gray-500">{service.category}</td>
@@ -219,7 +248,7 @@ const ManageServices = () => {
                             <h2 className="text-2xl font-bold text-primary">{editingId ? 'Edit Service' : 'Add Service'}</h2>
                             <button onClick={closeModal} className="text-gray-500 hover:text-gray-800 text-2xl"><FiX /></button>
                         </div>
-                        
+
                         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
@@ -233,33 +262,40 @@ const ManageServices = () => {
                                     </select>
                                 </div>
                                 <div className="md:col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Main Image *</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Main Image *</label>
+                                    <input type="hidden" {...register("mainImage")} />
                                     <div className="flex items-center space-x-4">
-                                        {getValues("mainImage") && (
-                                            <div className="w-20 h-20 rounded overflow-hidden shadow-sm border border-gray-200">
-                                                <img src={getValues("mainImage")} className="w-full h-full object-cover" alt="Preview" />
+                                        {watchedMainImage && (
+                                            <div className="relative w-20 h-20 rounded overflow-hidden shadow-sm border border-gray-200 group">
+                                                <img src={watchedMainImage} className="w-full h-full object-cover" alt="Preview" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setValue('mainImage', '')}
+                                                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                >
+                                                    <FiX size={12} />
+                                                </button>
                                             </div>
                                         )}
-                                        <input type="hidden" {...register("mainImage", { required: true })} />
                                         <label className="cursor-pointer bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 px-4 py-2 rounded-md flex items-center shadow-sm transition-colors">
                                             <FiUploadCloud className="mr-2" />
-                                            {uploadingImage ? 'Uploading...' : 'Upload Image'}
-                                            <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, 'mainImage')} accept="image/*,video/*" disabled={uploadingImage} />
+                                            {uploadingField === 'mainImage' ? 'Uploading...' : (watchedMainImage ? 'Replace Image' : 'Upload Image')}
+                                            <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, 'mainImage')} accept="image/*" disabled={Boolean(uploadingField)} />
                                         </label>
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Short Description *</label>
                                 <textarea {...register("shortDescription", { required: true })} rows="2" className="w-full px-4 py-2 border rounded-md"></textarea>
                             </div>
-                            
+
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Detailed Description *</label>
                                 <textarea {...register("detailedDescription", { required: true })} rows="5" className="w-full px-4 py-2 border rounded-md"></textarea>
                             </div>
-                            
+
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Features (One per line)</label>
@@ -271,35 +307,39 @@ const ManageServices = () => {
                                 </div>
                             </div>
 
-                            <div>
-                                <div className="flex justify-between items-center mb-1">
-                                    <label className="block text-sm font-medium text-gray-700">Gallery Image URLs (One per line)</label>
-                                    <label className="cursor-pointer text-xs bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 px-2 py-1 rounded flex items-center transition-colors">
-                                        <FiUploadCloud className="mr-1" />
-                                        Upload & Append
-                                        <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, 'galleryImages')} accept="image/*,video/*" disabled={uploadingImage} />
+                            {/* Upload-only Service Photos & Videos */}
+                            <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+                                <div className="flex justify-between items-center mb-3">
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-800">Service Photos & Videos ({watchedGallery.length})</label>
+                                        <p className="text-xs text-gray-500">Upload photos or videos directly for this service</p>
+                                    </div>
+                                    <label className="cursor-pointer text-xs bg-white hover:bg-gray-100 border border-gray-300 text-gray-700 px-3 py-2 rounded-md flex items-center shadow-sm transition-colors">
+                                        <FiUploadCloud className="mr-1.5" />
+                                        {uploadingField === 'galleryImages' ? 'Uploading...' : 'Upload Photos / Videos'}
+                                        <input type="file" multiple className="hidden" onChange={(e) => handleFileUpload(e, 'galleryImages')} accept="image/*,video/*" disabled={Boolean(uploadingField)} />
                                     </label>
                                 </div>
-                                <textarea {...register("galleryImages")} rows="4" className="w-full px-4 py-2 border rounded-md"></textarea>
-                                
-                                {/* Gallery Previews */}
-                                {watchedGallery.length > 0 && (
-                                    <div className="mt-2 flex gap-2 overflow-x-auto custom-scrollbar pb-2">
+
+                                {watchedGallery.length > 0 ? (
+                                    <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2">
                                         {watchedGallery.map((url, i) => (
-                                            <div key={i} className="relative w-20 h-20 rounded border border-gray-200 shrink-0 group">
-                                                {url.match(/\.(mp4|mov|avi|mkv)$/i) || url.includes('/video/upload/') ? (
-                                                    <video src={url} className="w-full h-full object-cover" />
+                                            <div key={`${url}-${i}`} className="relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200 bg-white shrink-0 group">
+                                                {isVideoUrl(url) ? (
+                                                    <video src={url} className="w-full h-full object-cover" muted />
                                                 ) : (
                                                     <img src={url} className="w-full h-full object-cover" alt="" />
                                                 )}
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                                                    {i > 0 && <button type="button" onClick={() => moveItem('galleryImages', i, -1)} className="text-white hover:text-primary"><FiArrowLeft size={14}/></button>}
-                                                    <button type="button" onClick={() => removeItem('galleryImages', i)} className="text-white hover:text-red-500"><FiTrash2 size={14}/></button>
-                                                    {i < watchedGallery.length - 1 && <button type="button" onClick={() => moveItem('galleryImages', i, 1)} className="text-white hover:text-primary"><FiArrowRight size={14}/></button>}
+                                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                                                    {i > 0 && <button type="button" onClick={() => moveItem('galleryImages', i, -1)} className="text-white hover:text-accent"><FiArrowLeft size={14} /></button>}
+                                                    <button type="button" onClick={() => removeItem('galleryImages', i)} className="text-white hover:text-red-400"><FiTrash2 size={14} /></button>
+                                                    {i < watchedGallery.length - 1 && <button type="button" onClick={() => moveItem('galleryImages', i, 1)} className="text-white hover:text-accent"><FiArrowRight size={14} /></button>}
                                                 </div>
                                             </div>
                                         ))}
                                     </div>
+                                ) : (
+                                    <p className="text-xs text-gray-400 py-4 text-center">No media uploaded yet.</p>
                                 )}
                             </div>
 
@@ -307,7 +347,7 @@ const ManageServices = () => {
                                 <label className="block text-sm font-medium text-gray-700 mb-1">FAQ (JSON format: [{`{"question": "Q", "answer": "A"}`}, ...])</label>
                                 <textarea {...register("faq")} rows="4" className="w-full px-4 py-2 border rounded-md font-mono text-sm"></textarea>
                             </div>
-                            
+
                             <div className="flex space-x-6 items-center">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
@@ -318,10 +358,10 @@ const ManageServices = () => {
                                     <span>Published</span>
                                 </label>
                             </div>
-                            
+
                             <div className="flex justify-end pt-4 border-t border-gray-100">
                                 <button type="button" onClick={closeModal} className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 mr-4">Cancel</button>
-                                <button type="submit" disabled={isSubmitting} className="btn-primary px-8 py-2">
+                                <button type="submit" disabled={isSubmitting || Boolean(uploadingField)} className="btn-primary px-8 py-2">
                                     {isSubmitting ? 'Saving...' : 'Save Service'}
                                 </button>
                             </div>
