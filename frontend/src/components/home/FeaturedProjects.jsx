@@ -2,22 +2,18 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { FiArrowRight, FiImage, FiVideo, FiGrid } from 'react-icons/fi';
-import { buildWorksList } from '../../utils/media';
+import { buildWorksList, groupWorksByService } from '../../utils/media';
 import WorkMediaCard from '../WorkMediaCard';
 import MediaLightbox from '../MediaLightbox';
 
-const INITIAL_VISIBLE = 6;
-const LOAD_MORE_STEP = 6;
-
-const FeaturedProjects = ({ services = [], projects = [] }) => {
+const FeaturedProjects = ({ services = [] }) => {
     const [activeServiceId, setActiveServiceId] = useState('all');
     const [mediaFilter, setMediaFilter] = useState('all'); // 'all' | 'image' | 'video'
-    const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
     const [lightboxIndex, setLightboxIndex] = useState(null);
 
     const allWorks = useMemo(
-        () => buildWorksList({ services, projects }),
-        [services, projects]
+        () => buildWorksList({ services }),
+        [services]
     );
 
     const serviceTabs = useMemo(() => {
@@ -51,25 +47,34 @@ const FeaturedProjects = ({ services = [], projects = [] }) => {
         return serviceScopedWorks.filter((item) => item.mediaType === mediaFilter);
     }, [serviceScopedWorks, mediaFilter]);
 
-    const visibleWorks = filteredWorks.slice(0, visibleCount);
-    const hasMore = visibleCount < filteredWorks.length;
+    const groupedWorks = useMemo(
+        () => groupWorksByService(filteredWorks, services),
+        [filteredWorks, services]
+    );
+
+    const lightboxPhotos = useMemo(
+        () => filteredWorks.filter((item) => item.mediaType === 'image'),
+        [filteredWorks]
+    );
+
+    const openPhotoLightbox = (item) => {
+        const idx = lightboxPhotos.findIndex((p) => p.id === item.id);
+        if (idx >= 0) setLightboxIndex(idx);
+    };
 
     const handleServiceChange = (serviceId) => {
         setActiveServiceId(serviceId);
         setMediaFilter('all');
-        setVisibleCount(INITIAL_VISIBLE);
         setLightboxIndex(null);
     };
 
     const handleMediaFilterChange = (type) => {
         setMediaFilter(type);
-        setVisibleCount(INITIAL_VISIBLE);
         setLightboxIndex(null);
     };
 
     if (allWorks.length === 0) return null;
 
-    const projectsLink = activeService ? `/projects?service=${activeService.slug}` : '/projects';
     const galleryLink = activeService
         ? `/gallery?service=${activeService.slug}${mediaFilter !== 'all' ? `&type=${mediaFilter}` : ''}`
         : `/gallery${mediaFilter !== 'all' ? `?type=${mediaFilter}` : ''}`;
@@ -82,15 +87,12 @@ const FeaturedProjects = ({ services = [], projects = [] }) => {
                     <h2 className="text-sm font-bold text-secondary uppercase tracking-wider mb-2">Our Portfolio</h2>
                     <h3 className="text-2xl md:text-5xl font-bold text-primary">Our Works by Service</h3>
                     <p className="text-gray-600 mt-3 text-sm md:text-base">
-                        Browse completed projects, site photos, and walkthrough videos across every service we provide.
+                        Browse site photos and walkthrough videos across every service we provide.
                     </p>
                 </div>
                 <div className="hidden md:flex items-center gap-3 shrink-0">
-                    <Link to={galleryLink} className="btn-outline text-sm">
+                    <Link to={galleryLink} className="btn-primary text-sm">
                         Full Gallery
-                    </Link>
-                    <Link to={projectsLink} className="btn-primary text-sm">
-                        All Projects
                     </Link>
                 </div>
             </div>
@@ -127,7 +129,7 @@ const FeaturedProjects = ({ services = [], projects = [] }) => {
                 </div>
             )}
 
-            {/* Media Type Sub-Pills (Option A) */}
+            {/* Media Type Sub-Pills */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-gray-100">
                 <div className="flex items-center gap-2">
                     <button
@@ -175,20 +177,58 @@ const FeaturedProjects = ({ services = [], projects = [] }) => {
                 )}
             </div>
 
-            {/* Unified Works Grid */}
-            {visibleWorks.length > 0 ? (
-                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <AnimatePresence mode="popLayout">
-                        {visibleWorks.map((item, idx) => (
-                            <WorkMediaCard
-                                key={item.id}
-                                item={item}
-                                index={idx}
-                                onOpen={() => setLightboxIndex(idx)}
-                            />
+            {/* Grouped Works by Service (side-by-side per service, then next service) */}
+            {filteredWorks.length > 0 ? (
+                activeServiceId === 'all' ? (
+                    <div className="space-y-12">
+                        {groupedWorks.map(({ service, items }) => (
+                            <div key={service._id}>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                                    <div className="flex items-center gap-3">
+                                        <h4 className="text-xl md:text-2xl font-bold text-primary">
+                                            {service.name}
+                                        </h4>
+                                        <span className="px-2.5 py-0.5 rounded-full bg-aqua-light text-secondary text-xs font-bold">
+                                            {items.length} {items.length === 1 ? 'work' : 'works'}
+                                        </span>
+                                    </div>
+                                    <Link
+                                        to={`/services/${service.slug}`}
+                                        className="text-xs md:text-sm font-bold text-secondary hover:text-primary inline-flex items-center transition-colors"
+                                    >
+                                        View Service <FiArrowRight className="ml-1" />
+                                    </Link>
+                                </div>
+
+                                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <AnimatePresence mode="popLayout">
+                                        {items.map((item, idx) => (
+                                            <WorkMediaCard
+                                                key={item.id}
+                                                item={item}
+                                                index={idx}
+                                                onOpen={() => openPhotoLightbox(item)}
+                                            />
+                                        ))}
+                                    </AnimatePresence>
+                                </motion.div>
+                            </div>
                         ))}
-                    </AnimatePresence>
-                </motion.div>
+                    </div>
+                ) : (
+                    <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <AnimatePresence mode="popLayout">
+                            {filteredWorks.map((item, idx) => (
+                                <WorkMediaCard
+                                    key={item.id}
+                                    item={item}
+                                    index={idx}
+                                    onOpen={() => openPhotoLightbox(item)}
+                                />
+                            ))}
+                        </AnimatePresence>
+                    </motion.div>
+                )
             ) : (
                 <div className="text-center py-14 bg-gray-50 rounded-2xl border border-gray-100">
                     <p className="text-gray-600 font-medium mb-3">
@@ -202,39 +242,16 @@ const FeaturedProjects = ({ services = [], projects = [] }) => {
                 </div>
             )}
 
-            {/* Load More / Deep-Link Footer */}
-            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-                {hasMore && (
-                    <button
-                        type="button"
-                        onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
-                        className="btn-primary px-8 py-3"
-                    >
-                        Load More Works ({filteredWorks.length - visibleCount} remaining)
-                    </button>
-                )}
-                {!hasMore && filteredWorks.length > INITIAL_VISIBLE && (
-                    <button
-                        type="button"
-                        onClick={() => setVisibleCount(INITIAL_VISIBLE)}
-                        className="btn-outline px-6 py-2.5 text-sm"
-                    >
-                        Show Less
-                    </button>
-                )}
-                <div className="flex md:hidden items-center gap-3 w-full sm:w-auto justify-center">
-                    <Link to={galleryLink} className="btn-outline text-sm text-center flex-1 sm:flex-initial">
-                        Full Gallery
-                    </Link>
-                    <Link to={projectsLink} className="btn-primary text-sm text-center flex-1 sm:flex-initial">
-                        All Projects
-                    </Link>
-                </div>
+            {/* Mobile Gallery CTA */}
+            <div className="mt-10 flex md:hidden items-center justify-center">
+                <Link to={galleryLink} className="btn-primary text-sm text-center w-full sm:w-auto">
+                    Full Gallery
+                </Link>
             </div>
 
-            {/* Lightbox for Photos & Videos */}
+            {/* Lightbox for Photos */}
             <MediaLightbox
-                items={filteredWorks}
+                items={lightboxPhotos}
                 activeIndex={lightboxIndex}
                 onClose={() => setLightboxIndex(null)}
                 onNavigate={setLightboxIndex}

@@ -2,24 +2,22 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { FaWhatsapp } from 'react-icons/fa';
 
-const Hero = ({ settings, fallbackImage }) => {
+const DEFAULT_HERO_IMAGE = 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=2070&auto=format&fit=crop';
+
+const Hero = ({ settings }) => {
     const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || '916379388498'}`;
-    const bgImage = settings?.heroImage || fallbackImage;
+    const bgImage = settings?.heroImage || DEFAULT_HERO_IMAGE;
 
     return (
         <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden bg-gradient-to-br from-navy-900 via-primary to-secondary">
-            {/* Background Image (Admin Uploaded Only) */}
+            {/* Background Image */}
             <div className="absolute inset-0 z-0">
                 <div className="absolute inset-0 bg-gradient-to-r from-navy-900/85 via-navy-900/60 to-navy-900/40 z-10"></div>
-                {bgImage ? (
-                    <img
-                        src={bgImage}
-                        alt="Swimming Pool Construction"
-                        className="w-full h-full object-cover"
-                    />
-                ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-navy-900 via-primary to-secondary/70" />
-                )}
+                <img
+                    src={bgImage}
+                    alt="Swimming Pool Construction"
+                    className="w-full h-full object-cover"
+                />
             </div>
 
             <div className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 w-full text-white">
@@ -42,8 +40,8 @@ const Hero = ({ settings, fallbackImage }) => {
                             {settings?.ctaText || 'Get a Free Quote'}
                         </Link>
 
-                        <Link to="/projects" className="bg-white/10 backdrop-blur-md border border-white/30 text-white px-6 py-2.5 md:py-3 rounded-md text-center text-base md:text-lg font-medium hover:bg-white/20 transition-all duration-300">
-                            View Our Projects
+                        <Link to="/services" className="bg-white/10 backdrop-blur-md border border-white/30 text-white px-6 py-2.5 md:py-3 rounded-md text-center text-base md:text-lg font-medium hover:bg-white/20 transition-all duration-300">
+                            Explore Services
                         </Link>
 
                         <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center bg-green-500 text-white px-6 py-2.5 md:py-3 rounded-md text-base md:text-lg font-medium hover:bg-green-600 transition-colors shadow-lg">

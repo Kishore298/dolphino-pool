@@ -59,7 +59,6 @@ const Footer = () => {
                         <h4 className="text-xl font-bold mb-6 text-white border-b border-navy-800 pb-2 inline-block">Quick Links</h4>
                         <ul className="space-y-3 text-gray-300">
                             <li><Link to="/services" className="hover:text-secondary transition-colors">Our Services</Link></li>
-                            <li><Link to="/projects" className="hover:text-secondary transition-colors">Featured Projects</Link></li>
                             <li><Link to="/gallery" className="hover:text-secondary transition-colors">Gallery</Link></li>
                             <li><Link to="/contact" className="hover:text-secondary transition-colors">Contact Us</Link></li>
                         </ul>
@@ -69,7 +68,7 @@ const Footer = () => {
                     <div className="lg:col-span-2">
                         <h4 className="text-xl font-bold mb-6 text-white border-b border-navy-800 pb-2 inline-block">Our Services</h4>
                         <ul className="space-y-3 text-gray-300">
-                            {services.slice(0, 7).map(service => (
+                            {services.map(service => (
                                 <li key={service._id}>
                                     <Link to={`/services/${service.slug}`} className="hover:text-secondary transition-colors line-clamp-1" title={service.name}>
                                         {service.name.length > 25 ? service.name.substring(0, 25) + '...' : service.name}

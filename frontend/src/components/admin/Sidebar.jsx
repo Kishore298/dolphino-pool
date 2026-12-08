@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
     FiHome, 
-    FiBriefcase, 
     FiTool, 
     FiMessageSquare, 
     FiMail, 
@@ -17,7 +16,6 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
 
     const navItems = [
         { name: 'Dashboard', path: '/admin/dashboard', icon: <FiHome /> },
-        { name: 'Projects', path: '/admin/projects', icon: <FiBriefcase /> },
         { name: 'Services', path: '/admin/services', icon: <FiTool /> },
         { name: 'Testimonials', path: '/admin/testimonials', icon: <FiMessageSquare /> },
         { name: 'Enquiries', path: '/admin/enquiries', icon: <FiMail /> },

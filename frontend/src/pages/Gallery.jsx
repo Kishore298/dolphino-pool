@@ -1,15 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSearchParams } from 'react-router-dom';
-import { FiGrid, FiImage, FiVideo } from 'react-icons/fi';
+import { Link, useSearchParams } from 'react-router-dom';
+import { FiGrid, FiImage, FiVideo, FiArrowRight } from 'react-icons/fi';
 import api from '../utils/api';
 import SEO from '../components/SEO';
-import { buildWorksList } from '../utils/media';
+import { buildWorksList, groupWorksByService } from '../utils/media';
 import WorkMediaCard from '../components/WorkMediaCard';
 import MediaLightbox from '../components/MediaLightbox';
 
 const Gallery = () => {
-    const [projects, setProjects] = useState([]);
     const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
     const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -22,12 +21,8 @@ const Gallery = () => {
     useEffect(() => {
         const fetchGalleryData = async () => {
             try {
-                const [projectsRes, servicesRes] = await Promise.all([
-                    api.get('/projects'),
-                    api.get('/services')
-                ]);
-                setProjects((projectsRes.data || []).filter(p => p.isPublished !== false));
-                setServices((servicesRes.data || []).filter(s => s.isPublished !== false));
+                const { data } = await api.get('/services');
+                setServices((data || []).filter(s => s.isPublished !== false));
             } catch (error) {
                 console.error(error);
             } finally {
@@ -43,8 +38,8 @@ const Gallery = () => {
     );
 
     const allMediaItems = useMemo(
-        () => buildWorksList({ services, projects }),
-        [services, projects]
+        () => buildWorksList({ services }),
+        [services]
     );
 
     const categories = useMemo(
@@ -78,6 +73,21 @@ const Gallery = () => {
         return scopeFilteredItems.filter(item => item.mediaType === activeType);
     }, [scopeFilteredItems, activeType]);
 
+    const groupedItems = useMemo(
+        () => groupWorksByService(filteredItems, services),
+        [filteredItems, services]
+    );
+
+    const lightboxPhotos = useMemo(
+        () => filteredItems.filter((item) => item.mediaType === 'image'),
+        [filteredItems]
+    );
+
+    const openPhotoLightbox = (item) => {
+        const idx = lightboxPhotos.findIndex((p) => p.id === item.id);
+        if (idx >= 0) setLightboxIndex(idx);
+    };
+
     const updateParam = (key, value) => {
         const next = new URLSearchParams(searchParams);
         if (!value || value === 'All' || value === 'all') {
@@ -99,6 +109,8 @@ const Gallery = () => {
         );
     }
 
+    const showGrouped = !activeService && activeCategory === 'All';
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -107,7 +119,7 @@ const Gallery = () => {
             transition={{ duration: 0.5 }}
             className="pt-24 min-h-screen bg-white pb-20"
         >
-            <SEO title="Gallery" url="/gallery" description="A visual showcase of our finest swimming pool and water feature projects." />
+            <SEO title="Gallery" url="/gallery" description="A visual showcase of our finest swimming pool and water feature works." />
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Gallery</h1>
                 <p className="text-gray-300 max-w-2xl mx-auto">
@@ -204,22 +216,61 @@ const Gallery = () => {
                     </div>
                 </div>
 
-                {/* Fixed Height Grid */}
-                <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <AnimatePresence mode="popLayout">
-                        {filteredItems.map((item, idx) => (
-                            <WorkMediaCard
-                                key={item.id}
-                                item={item}
-                                index={idx}
-                                heightClass="h-64 sm:h-72"
-                                onOpen={() => setLightboxIndex(idx)}
-                            />
-                        ))}
-                    </AnimatePresence>
-                </motion.div>
+                {/* Grouped by Service or Single Filtered Grid */}
+                {filteredItems.length > 0 ? (
+                    showGrouped ? (
+                        <div className="space-y-12">
+                            {groupedItems.map(({ service, items }) => (
+                                <div key={service._id}>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                                        <div className="flex items-center gap-3">
+                                            <h2 className="text-xl md:text-2xl font-bold text-primary">
+                                                {service.name}
+                                            </h2>
+                                            <span className="px-2.5 py-0.5 rounded-full bg-aqua-light text-secondary text-xs font-bold">
+                                                {items.length} {items.length === 1 ? 'work' : 'works'}
+                                            </span>
+                                        </div>
+                                        <Link
+                                            to={`/services/${service.slug}`}
+                                            className="text-xs md:text-sm font-bold text-secondary hover:text-primary inline-flex items-center transition-colors"
+                                        >
+                                            View Service <FiArrowRight className="ml-1" />
+                                        </Link>
+                                    </div>
 
-                {filteredItems.length === 0 && (
+                                    <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        <AnimatePresence mode="popLayout">
+                                            {items.map((item, idx) => (
+                                                <WorkMediaCard
+                                                    key={item.id}
+                                                    item={item}
+                                                    index={idx}
+                                                    heightClass="h-64 sm:h-72"
+                                                    onOpen={() => openPhotoLightbox(item)}
+                                                />
+                                            ))}
+                                        </AnimatePresence>
+                                    </motion.div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <AnimatePresence mode="popLayout">
+                                {filteredItems.map((item, idx) => (
+                                    <WorkMediaCard
+                                        key={item.id}
+                                        item={item}
+                                        index={idx}
+                                        heightClass="h-64 sm:h-72"
+                                        onOpen={() => openPhotoLightbox(item)}
+                                    />
+                                ))}
+                            </AnimatePresence>
+                        </motion.div>
+                    )
+                ) : (
                     <div className="text-center py-20 text-gray-500">
                         <p className="text-xl mb-4">No media found for this filter.</p>
                         <button
@@ -234,7 +285,7 @@ const Gallery = () => {
             </div>
 
             <MediaLightbox
-                items={filteredItems}
+                items={lightboxPhotos}
                 activeIndex={lightboxIndex}
                 onClose={() => setLightboxIndex(null)}
                 onNavigate={setLightboxIndex}

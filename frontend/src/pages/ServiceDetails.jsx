@@ -14,7 +14,6 @@ const ServiceDetails = () => {
     const { slug } = useParams();
     const [service, setService] = useState(null);
     const [settings, setSettings] = useState(null);
-    const [projects, setProjects] = useState([]);
     const [mediaFilter, setMediaFilter] = useState('all');
     const [lightboxIndex, setLightboxIndex] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -27,14 +26,12 @@ const ServiceDetails = () => {
             setMediaFilter('all');
             setLightboxIndex(null);
             try {
-                const [serviceRes, settingsRes, projectsRes] = await Promise.all([
+                const [serviceRes, settingsRes] = await Promise.all([
                     api.get(`/services/${slug}`),
-                    api.get('/settings'),
-                    api.get('/projects')
+                    api.get('/settings')
                 ]);
                 setService(serviceRes.data);
                 setSettings(settingsRes.data);
-                setProjects(projectsRes.data || []);
             } catch (err) {
                 console.error(err);
                 setError(true);
@@ -49,10 +46,9 @@ const ServiceDetails = () => {
         if (!service) return [];
         return buildWorksList({
             services: [service],
-            projects,
             targetService: service,
         });
-    }, [service, projects]);
+    }, [service]);
 
     const photoCount = useMemo(
         () => serviceWorks.filter((item) => item.mediaType === 'image').length,
@@ -66,6 +62,16 @@ const ServiceDetails = () => {
         if (mediaFilter === 'all') return serviceWorks;
         return serviceWorks.filter((item) => item.mediaType === mediaFilter);
     }, [serviceWorks, mediaFilter]);
+
+    const lightboxPhotos = useMemo(
+        () => filteredWorks.filter((item) => item.mediaType === 'image'),
+        [filteredWorks]
+    );
+
+    const openPhotoLightbox = (item) => {
+        const idx = lightboxPhotos.findIndex((p) => p.id === item.id);
+        if (idx >= 0) setLightboxIndex(idx);
+    };
 
     if (loading) {
         return (
@@ -162,21 +168,6 @@ const ServiceDetails = () => {
                             )}
                         </div>
                         
-                        {/* FAQs */}
-                        {service.faq && service.faq.length > 0 && (
-                            <div className="mb-12">
-                                <h3 className="text-2xl font-bold text-primary mb-6 border-b pb-2">Frequently Asked Questions</h3>
-                                <div className="space-y-6">
-                                    {service.faq.map((q, index) => (
-                                        <div key={index} className="bg-gray-50 p-6 rounded-xl border border-gray-100">
-                                            <h4 className="text-lg font-bold text-primary mb-2">{q.question}</h4>
-                                            <p className="text-gray-600">{q.answer}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        
                         {/* Completed Works & Service Media */}
                         {serviceWorks.length > 0 && (
                             <div className="mb-12">
@@ -184,7 +175,7 @@ const ServiceDetails = () => {
                                     <div>
                                         <h3 className="text-2xl font-bold text-primary">Completed Works & Media</h3>
                                         <p className="text-sm text-gray-500 mt-1">
-                                            Projects, site photos, and videos completed under {service.name}
+                                            Site photos and videos completed under {service.name}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2 flex-wrap">
@@ -227,7 +218,8 @@ const ServiceDetails = () => {
                                                     item={item}
                                                     index={idx}
                                                     heightClass="h-60 md:h-64"
-                                                    onOpen={() => setLightboxIndex(idx)}
+                                                    showServiceLink={false}
+                                                    onOpen={() => openPhotoLightbox(item)}
                                                 />
                                             ))}
                                         </AnimatePresence>
@@ -239,12 +231,6 @@ const ServiceDetails = () => {
                                 )}
 
                                 <div className="mt-6 flex flex-wrap gap-4">
-                                    <Link
-                                        to={`/projects?service=${service.slug}`}
-                                        className="inline-flex items-center text-sm font-bold text-secondary hover:text-primary transition-colors"
-                                    >
-                                        View All {service.name} Projects <FiArrowRight className="ml-1" />
-                                    </Link>
                                     <Link
                                         to={`/gallery?service=${service.slug}`}
                                         className="inline-flex items-center text-sm font-bold text-primary hover:text-secondary transition-colors"
@@ -292,7 +278,7 @@ const ServiceDetails = () => {
             </div>
 
             <MediaLightbox
-                items={filteredWorks}
+                items={lightboxPhotos}
                 activeIndex={lightboxIndex}
                 onClose={() => setLightboxIndex(null)}
                 onNavigate={setLightboxIndex}

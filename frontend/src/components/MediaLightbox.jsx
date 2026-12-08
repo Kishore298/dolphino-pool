@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { FiX, FiChevronLeft, FiChevronRight, FiExternalLink, FiMapPin } from 'react-icons/fi';
+import { FiX, FiChevronLeft, FiChevronRight, FiExternalLink } from 'react-icons/fi';
 import { optimizeCloudinaryUrl } from '../utils/optimizeCloudinaryUrl';
 
 const MediaLightbox = ({ items = [], activeIndex, onClose, onNavigate }) => {
@@ -94,7 +94,7 @@ const MediaLightbox = ({ items = [], activeIndex, onClose, onNavigate }) => {
                         ) : (
                             <img
                                 src={optimizeCloudinaryUrl(current.url, 'image', 1400)}
-                                alt={current.title || 'Project work'}
+                                alt={current.title || 'Completed work'}
                                 className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl"
                             />
                         )}
@@ -109,20 +109,19 @@ const MediaLightbox = ({ items = [], activeIndex, onClose, onNavigate }) => {
                                 <h3 className="text-white font-bold text-lg md:text-xl">{current.title}</h3>
                             )}
                             {current.subtitle && current.subtitle !== current.badge && (
-                                <p className="text-gray-300 text-sm flex items-center justify-center mt-1">
-                                    {current.kind === 'project' && <FiMapPin className="mr-1" />}
+                                <p className="text-gray-300 text-sm mt-1">
                                     {current.subtitle}
                                 </p>
                             )}
                             <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-400">
                                 <span>{activeIndex + 1} / {items.length}</span>
-                                {current.projectSlug && (
+                                {current.serviceSlug && (
                                     <Link
-                                        to={`/projects/${current.projectSlug}`}
+                                        to={`/services/${current.serviceSlug}`}
                                         onClick={onClose}
                                         className="inline-flex items-center text-accent hover:text-white font-semibold"
                                     >
-                                        View Case Study <FiExternalLink className="ml-1" />
+                                        View Service <FiExternalLink className="ml-1" />
                                     </Link>
                                 )}
                             </div>

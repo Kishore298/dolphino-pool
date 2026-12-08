@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { FiEdit, FiTrash2, FiPlus, FiX, FiUploadCloud, FiArrowLeft, FiArrowRight, FiImage } from 'react-icons/fi';
 import api from '../../utils/api';
 import { isVideoUrl } from '../../utils/media';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const ManageServices = () => {
     const [services, setServices] = useState([]);
@@ -12,6 +13,8 @@ const ManageServices = () => {
     const [editingId, setEditingId] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [uploadingField, setUploadingField] = useState(null);
+    const [deleteId, setDeleteId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const { register, handleSubmit, reset, setValue, getValues, watch } = useForm({
         defaultValues: {
@@ -47,7 +50,6 @@ const ManageServices = () => {
                 benefits: Array.isArray(service.benefits) ? service.benefits.join('\n') : '',
                 mainImage: service.mainImage || '',
                 galleryImages: Array.isArray(service.galleryImages) ? service.galleryImages : [],
-                faq: JSON.stringify(service.faq || [], null, 2),
                 displayOrder: service.displayOrder ?? 0,
                 isPublished: service.isPublished !== false,
             });
@@ -63,7 +65,6 @@ const ManageServices = () => {
                 benefits: '',
                 mainImage: '',
                 galleryImages: [],
-                faq: '[]',
                 displayOrder: 0,
                 isPublished: true
             });
@@ -84,22 +85,12 @@ const ManageServices = () => {
         }
         setIsSubmitting(true);
 
-        let parsedFaq = [];
-        try {
-            parsedFaq = JSON.parse(data.faq || '[]');
-        } catch (e) {
-            toast.error('Invalid FAQ JSON format');
-            setIsSubmitting(false);
-            return;
-        }
-
         const formattedData = {
             ...data,
             slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''),
             features: data.features ? data.features.split('\n').filter(Boolean) : [],
             benefits: data.benefits ? data.benefits.split('\n').filter(Boolean) : [],
-            galleryImages: Array.isArray(data.galleryImages) ? data.galleryImages.filter(Boolean) : [],
-            faq: parsedFaq
+            galleryImages: Array.isArray(data.galleryImages) ? data.galleryImages.filter(Boolean) : []
         };
 
         try {
@@ -119,15 +110,22 @@ const ManageServices = () => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this service?')) {
-            try {
-                await api.delete(`/services/${id}`);
-                toast.success('Service deleted');
-                fetchData();
-            } catch (error) {
-                toast.error('Failed to delete service');
-            }
+    const handleDelete = (id) => {
+        setDeleteId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteId) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`/services/${deleteId}`);
+            toast.success('Service deleted');
+            setDeleteId(null);
+            fetchData();
+        } catch (error) {
+            toast.error('Failed to delete service');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -311,8 +309,8 @@ const ManageServices = () => {
                             <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
                                 <div className="flex justify-between items-center mb-3">
                                     <div>
-                                        <label className="block text-sm font-bold text-gray-800">Service Photos & Videos ({watchedGallery.length})</label>
-                                        <p className="text-xs text-gray-500">Upload photos or videos directly for this service</p>
+                                        <label className="block text-sm font-bold text-gray-800">Work Photos & Videos ({watchedGallery.length})</label>
+                                        <p className="text-xs text-gray-500">Upload photos or videos completed under this service</p>
                                     </div>
                                     <label className="cursor-pointer text-xs bg-white hover:bg-gray-100 border border-gray-300 text-gray-700 px-3 py-2 rounded-md flex items-center shadow-sm transition-colors">
                                         <FiUploadCloud className="mr-1.5" />
@@ -343,11 +341,6 @@ const ManageServices = () => {
                                 )}
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">FAQ (JSON format: [{`{"question": "Q", "answer": "A"}`}, ...])</label>
-                                <textarea {...register("faq")} rows="4" className="w-full px-4 py-2 border rounded-md font-mono text-sm"></textarea>
-                            </div>
-
                             <div className="flex space-x-6 items-center">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
@@ -369,6 +362,16 @@ const ManageServices = () => {
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                isOpen={Boolean(deleteId)}
+                title="Delete Service"
+                message="Are you sure you want to delete this service? This action cannot be undone."
+                confirmText="Delete Service"
+                isProcessing={isDeleting}
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleteId(null)}
+            />
         </div>
     );
 };

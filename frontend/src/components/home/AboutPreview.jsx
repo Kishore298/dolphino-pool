@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
-const AboutPreview = ({ settings, fallbackImage }) => {
+const DEFAULT_ABOUT_IMAGE = '/about-team.jpg';
+
+const AboutPreview = ({ settings }) => {
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
 
     useEffect(() => {
@@ -10,7 +12,7 @@ const AboutPreview = ({ settings, fallbackImage }) => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    const displayImage = settings?.aboutImage || fallbackImage;
+    const displayImage = settings?.aboutImage || DEFAULT_ABOUT_IMAGE;
 
     return (
         <section className="section-padding bg-white relative">

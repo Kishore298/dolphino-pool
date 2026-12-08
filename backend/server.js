@@ -50,10 +50,8 @@ app.use('/api/upload', uploadRoutes);
 
 app.get('/sitemap.xml', async (req, res) => {
     try {
-        const Project = require('./models/Project');
         const Service = require('./models/Service');
 
-        const projects = await Project.find({ isPublished: true }).select('slug updatedAt');
         const services = await Service.find({ isPublished: true }).select('slug updatedAt');
 
         const baseUrl = 'https://dolphino.in'; // Replace with production URL
@@ -67,11 +65,6 @@ app.get('/sitemap.xml', async (req, res) => {
     </url>
     <url>
         <loc>${baseUrl}/services</loc>
-        <changefreq>weekly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
-        <loc>${baseUrl}/projects</loc>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -91,16 +84,6 @@ app.get('/sitemap.xml', async (req, res) => {
     <url>
         <loc>${baseUrl}/services/${service.slug}</loc>
         <lastmod>${new Date(service.updatedAt || Date.now()).toISOString()}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>`;
-        });
-
-        projects.forEach(project => {
-            xml += `
-    <url>
-        <loc>${baseUrl}/projects/${project.slug}</loc>
-        <lastmod>${new Date(project.updatedAt || Date.now()).toISOString()}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>`;

@@ -1,11 +1,30 @@
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { FiPlay, FiVideo, FiImage, FiMapPin, FiArrowRight } from 'react-icons/fi';
+import { FiVolume2, FiVolumeX, FiImage, FiArrowRight } from 'react-icons/fi';
 import { getThumbUrl } from '../utils/media';
+import { optimizeCloudinaryUrl } from '../utils/optimizeCloudinaryUrl';
 
-const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80' }) => {
+const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80', showServiceLink = true }) => {
+    const [isMuted, setIsMuted] = useState(true);
+    const videoRef = useRef(null);
     const isVideo = item.mediaType === 'video';
     const posterUrl = isVideo ? getThumbUrl(item.url, 'video', 800) : getThumbUrl(item.url, 'image', 800);
+
+    const handleCardClick = () => {
+        if (isVideo) {
+            const nextMuted = !isMuted;
+            setIsMuted(nextMuted);
+            if (videoRef.current) {
+                videoRef.current.muted = nextMuted;
+                if (videoRef.current.paused) {
+                    videoRef.current.play().catch(() => {});
+                }
+            }
+            return;
+        }
+        onOpen?.();
+    };
 
     return (
         <motion.div
@@ -14,26 +33,20 @@ const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80' }
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.25) }}
-            onClick={onOpen}
+            onClick={handleCardClick}
             className={`group relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer bg-navy-900 ${heightClass}`}
         >
             {isVideo ? (
-                posterUrl ? (
-                    <img
-                        src={posterUrl}
-                        alt={item.title || 'Video work'}
-                        loading="lazy"
-                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-                    />
-                ) : (
-                    <video
-                        src={item.url}
-                        preload="metadata"
-                        muted
-                        playsInline
-                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-                    />
-                )
+                <video
+                    ref={videoRef}
+                    src={optimizeCloudinaryUrl(item.url, 'video', 800)}
+                    poster={posterUrl || undefined}
+                    autoPlay
+                    muted={isMuted}
+                    loop
+                    playsInline
+                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 bg-black"
+                />
             ) : (
                 <img
                     src={posterUrl || item.url}
@@ -43,22 +56,24 @@ const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80' }
                 />
             )}
 
-            {/* Top badges */}
+            {/* Top badges — Service Name Tag on Top Left */}
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10 pointer-events-none">
                 {item.badge && (
-                    <span className="px-2.5 py-1 bg-navy-900/75 backdrop-blur-sm text-white text-[11px] font-bold rounded-full uppercase tracking-wider truncate max-w-[65%]">
+                    <span className="px-2.5 py-1 bg-navy-900/80 backdrop-blur-sm text-white text-[11px] font-bold rounded-full uppercase tracking-wider truncate max-w-[65%] shadow-sm">
                         {item.badge}
                     </span>
                 )}
                 <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-primary text-[11px] font-bold rounded-full shadow-sm">
                     {isVideo ? (
-                        <>
-                            <FiVideo className="text-secondary" /> Video
-                        </>
-                    ) : item.kind === 'project' ? (
-                        <>
-                            <FiImage className="text-secondary" /> Project
-                        </>
+                        isMuted ? (
+                            <>
+                                <FiVolumeX className="text-secondary" /> Muted
+                            </>
+                        ) : (
+                            <>
+                                <FiVolume2 className="text-secondary" /> Sound
+                            </>
+                        )
                     ) : (
                         <>
                             <FiImage className="text-secondary" /> Photo
@@ -67,17 +82,8 @@ const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80' }
                 </span>
             </div>
 
-            {/* Centered Play Button for Videos */}
-            {isVideo && (
-                <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-                    <div className="w-14 h-14 rounded-full bg-secondary/90 group-hover:bg-secondary group-hover:scale-110 transition-all duration-300 flex items-center justify-center shadow-xl ring-4 ring-white/30">
-                        <FiPlay className="text-white text-xl ml-0.5" />
-                    </div>
-                </div>
-            )}
-
             {/* Bottom Gradient & Info */}
-            <div className="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/20 to-transparent flex flex-col justify-end p-5">
+            <div className="absolute inset-0 bg-gradient-to-t from-navy-900/85 via-transparent to-transparent flex flex-col justify-end p-5 pointer-events-none">
                 {item.title && (
                     <h4 className="text-white font-bold text-lg md:text-xl leading-snug line-clamp-1 drop-shadow">
                         {item.title}
@@ -85,18 +91,17 @@ const WorkMediaCard = ({ item, index = 0, onOpen, heightClass = 'h-72 md:h-80' }
                 )}
                 <div className="flex items-center justify-between gap-2 mt-1">
                     {item.subtitle && (
-                        <span className="text-gray-200 text-xs md:text-sm flex items-center truncate">
-                            {item.kind === 'project' && <FiMapPin className="mr-1 shrink-0 text-accent" />}
-                            <span className="truncate">{item.subtitle}</span>
+                        <span className="text-gray-200 text-xs md:text-sm truncate">
+                            {item.subtitle}
                         </span>
                     )}
-                    {item.projectSlug && (
+                    {showServiceLink && item.serviceSlug && (
                         <Link
-                            to={`/projects/${item.projectSlug}`}
+                            to={`/services/${item.serviceSlug}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="ml-auto shrink-0 inline-flex items-center text-accent hover:text-white text-xs font-bold transition-colors"
+                            className="pointer-events-auto ml-auto shrink-0 inline-flex items-center text-accent hover:text-white text-xs font-bold transition-colors"
                         >
-                            Case Study <FiArrowRight className="ml-1" />
+                            View Service <FiArrowRight className="ml-1" />
                         </Link>
                     )}
                 </div>

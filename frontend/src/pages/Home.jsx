@@ -17,23 +17,20 @@ import SEO from '../components/SEO';
 const Home = () => {
     const [settings, setSettings] = useState(null);
     const [services, setServices] = useState([]);
-    const [projects, setProjects] = useState([]);
     const [testimonials, setTestimonials] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchHomeData = async () => {
             try {
-                const [settingsRes, servicesRes, projectsRes, testimonialsRes] = await Promise.all([
+                const [settingsRes, servicesRes, testimonialsRes] = await Promise.all([
                     api.get('/settings'),
                     api.get('/services'),
-                    api.get('/projects'),
                     api.get('/testimonials')
                 ]);
 
                 setSettings(settingsRes.data);
                 setServices((servicesRes.data || []).filter(s => s.isPublished !== false));
-                setProjects((projectsRes.data || []).filter(p => p.isPublished !== false));
                 setTestimonials(testimonialsRes.data || []);
             } catch (error) {
                 console.error('Error fetching home data:', error);
@@ -53,10 +50,6 @@ const Home = () => {
         );
     }
 
-    const fallbackProjectImages = projects
-        .map(p => p.mainImage)
-        .filter(Boolean);
-
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -65,15 +58,15 @@ const Home = () => {
             transition={{ duration: 0.5 }}
         >
             <SEO title="Home" description={settings?.heroSubheading} />
-            <Hero settings={settings} fallbackImage={fallbackProjectImages[0]} />
-            <AboutPreview settings={settings} fallbackImage={fallbackProjectImages[1] || fallbackProjectImages[0]} />
+            <Hero settings={settings} />
+            <AboutPreview settings={settings} />
             <ServicesSection services={services} />
-            <FeaturedProjects services={services} projects={projects} />
-            <WhyChooseUs settings={settings} fallbackImages={fallbackProjectImages} />
+            <FeaturedProjects services={services} />
+            <WhyChooseUs settings={settings} />
             <HowWeWork />
             <ProjectTypes settings={settings} />
             <TestimonialsSection testimonials={testimonials} />
-            <CtaSection settings={settings} fallbackImage={fallbackProjectImages[0]} />
+            <CtaSection settings={settings} />
         </motion.div>
     );
 };

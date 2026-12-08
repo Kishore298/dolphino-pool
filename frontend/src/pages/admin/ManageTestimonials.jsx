@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { FiEdit, FiTrash2, FiPlus, FiX } from 'react-icons/fi';
 import api from '../../utils/api';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const ManageTestimonials = () => {
     const [testimonials, setTestimonials] = useState([]);
@@ -10,6 +11,8 @@ const ManageTestimonials = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [deleteId, setDeleteId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const { register, handleSubmit, reset, setValue } = useForm();
 
@@ -67,15 +70,22 @@ const ManageTestimonials = () => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this testimonial?')) {
-            try {
-                await api.delete(`/testimonials/${id}`);
-                toast.success('Testimonial deleted');
-                fetchData();
-            } catch (error) {
-                toast.error('Failed to delete testimonial');
-            }
+    const handleDelete = (id) => {
+        setDeleteId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteId) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`/testimonials/${deleteId}`);
+            toast.success('Testimonial deleted');
+            setDeleteId(null);
+            fetchData();
+        } catch (error) {
+            toast.error('Failed to delete testimonial');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -170,6 +180,16 @@ const ManageTestimonials = () => {
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                isOpen={Boolean(deleteId)}
+                title="Delete Testimonial"
+                message="Are you sure you want to delete this testimonial? This action cannot be undone."
+                confirmText="Delete Testimonial"
+                isProcessing={isDeleting}
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleteId(null)}
+            />
         </div>
     );
 };

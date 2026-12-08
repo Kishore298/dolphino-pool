@@ -27,38 +27,10 @@ export const getThumbUrl = (url, mediaType = 'image', width = 800) => {
 };
 
 /**
- * Matches a project category string against a Service when explicit relatedServices is empty.
- */
-export const matchesServiceFallback = (categoryStr, service) => {
-    if (!categoryStr || !service) return false;
-    const cat = categoryStr.toLowerCase().trim();
-    const sName = (service.name || '').toLowerCase();
-    const sCat = (service.category || '').toLowerCase();
-
-    if (cat === sCat) return true;
-    if (cat.includes('frp') && sName.includes('frp')) return true;
-    if (cat.includes('civil') && sName.includes('civil')) return true;
-    if (cat.includes('rain dance') && sName.includes('rain dance')) return true;
-    if (cat.includes('waterfall') && sName.includes('waterfall')) return true;
-    if (cat.includes('fountain') && sName.includes('fountain')) return true;
-    if (cat.includes('pool') && sCat === 'swimming pools') return true;
-    return false;
-};
-
-export const projectMatchesService = (project, service) => {
-    if (!project || !service) return false;
-    const related = project.relatedServices || [];
-    if (related.length > 0) {
-        return related.some((s) => (s._id || s) === service._id);
-    }
-    return matchesServiceFallback(project.category, service);
-};
-
-/**
- * Builds a unified, deduplicated list of works (projects, project photos/videos, and service media).
+ * Builds a unified, deduplicated list of works (photos & videos) uploaded under Services.
  * If `targetService` is provided, scopes items strictly to that service.
  */
-export const buildWorksList = ({ services = [], projects = [], targetService = null }) => {
+export const buildWorksList = ({ services = [], targetService = null }) => {
     const items = [];
     const seenUrls = new Set();
 
@@ -70,68 +42,9 @@ export const buildWorksList = ({ services = [], projects = [], targetService = n
         items.push({ ...entry, url: normalizedUrl });
     };
 
-    const getMatchingServiceIds = (project) =>
-        services.filter((svc) => projectMatchesService(project, svc)).map((svc) => svc._id);
-
-    // 1. Projects (mainImage, galleryImages, and projectVideos)
-    projects.forEach((project) => {
-        if (project.isPublished === false) return;
-        if (targetService && !projectMatchesService(project, targetService)) return;
-
-        const serviceIds = targetService
-            ? [targetService._id]
-            : getMatchingServiceIds(project);
-
-        if (project.mainImage) {
-            addItem({
-                id: `project-${project._id}`,
-                kind: 'project',
-                mediaType: isVideoUrl(project.mainImage) ? 'video' : 'image',
-                url: project.mainImage,
-                title: project.name,
-                subtitle: project.location,
-                badge: project.category,
-                category: project.category,
-                projectSlug: project.slug,
-                serviceIds,
-            });
-        }
-
-        (project.galleryImages || []).forEach((mediaUrl, idx) => {
-            const type = isVideoUrl(mediaUrl) ? 'video' : 'image';
-            addItem({
-                id: `project-media-${project._id}-${idx}`,
-                kind: 'project-media',
-                mediaType: type,
-                url: mediaUrl,
-                title: project.name,
-                subtitle: project.location,
-                badge: project.category,
-                category: project.category,
-                projectSlug: project.slug,
-                serviceIds,
-            });
-        });
-
-        (project.projectVideos || []).forEach((videoUrl, idx) => {
-            addItem({
-                id: `project-video-${project._id}-${idx}`,
-                kind: 'project-video',
-                mediaType: 'video',
-                url: videoUrl,
-                title: `${project.name} — Video`,
-                subtitle: project.location,
-                badge: project.category,
-                category: project.category,
-                projectSlug: project.slug,
-                serviceIds,
-            });
-        });
-    });
-
-    // 2. Service's own galleryImages (supports both images and videos)
     const scopedServices = targetService ? [targetService] : services;
     scopedServices.forEach((svc) => {
+        if (!svc || svc.isPublished === false) return;
         (svc.galleryImages || []).forEach((url, idx) => {
             const type = isVideoUrl(url) ? 'video' : 'image';
             addItem({
@@ -143,11 +56,23 @@ export const buildWorksList = ({ services = [], projects = [], targetService = n
                 subtitle: svc.category,
                 badge: svc.name,
                 category: svc.category,
-                projectSlug: null,
+                serviceSlug: svc.slug,
                 serviceIds: [svc._id],
             });
         });
     });
 
     return items;
+};
+
+/**
+ * Groups unified work items by service in displayOrder, omitting empty groups.
+ */
+export const groupWorksByService = (works = [], services = []) => {
+    return services
+        .map((svc) => ({
+            service: svc,
+            items: works.filter((item) => item.serviceIds.includes(svc._id)),
+        }))
+        .filter((group) => group.items.length > 0);
 };

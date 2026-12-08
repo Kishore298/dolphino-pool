@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
-import { FiBriefcase, FiTool, FiImage, FiMail } from 'react-icons/fi';
+import { FiTool, FiImage, FiMail, FiInbox } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
 
 const Dashboard = () => {
     const [stats, setStats] = useState({
-        projects: 0,
         services: 0,
-        projectMedia: 0,
+        serviceMedia: 0,
         enquiries: 0,
         newEnquiries: 0
     });
@@ -17,23 +16,20 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
-                const [projects, services, enquiries] = await Promise.all([
-                    api.get('/projects'),
+                const [services, enquiries] = await Promise.all([
                     api.get('/services'),
                     api.get('/enquiries')
                 ]);
 
-                const totalMedia = (projects.data || []).reduce((acc, p) => {
-                    const mainCount = p.mainImage ? 1 : 0;
-                    const imgCount = p.galleryImages?.length || 0;
-                    const vidCount = p.projectVideos?.length || 0;
-                    return acc + mainCount + imgCount + vidCount;
+                const totalMedia = (services.data || []).reduce((acc, s) => {
+                    const mainCount = s.mainImage ? 1 : 0;
+                    const galleryCount = s.galleryImages?.length || 0;
+                    return acc + mainCount + galleryCount;
                 }, 0);
 
                 setStats({
-                    projects: projects.data.length,
                     services: services.data.length,
-                    projectMedia: totalMedia,
+                    serviceMedia: totalMedia,
                     enquiries: enquiries.data.length,
                     newEnquiries: enquiries.data.filter(e => e.status === 'New').length
                 });
@@ -58,16 +54,16 @@ const Dashboard = () => {
     }
 
     const statCards = [
-        { title: 'Total Projects', value: stats.projects, icon: <FiBriefcase />, color: 'bg-blue-500', link: '/admin/projects' },
         { title: 'Active Services', value: stats.services, icon: <FiTool />, color: 'bg-green-500', link: '/admin/services' },
-        { title: 'Project Media', value: stats.projectMedia, icon: <FiImage />, color: 'bg-purple-500', link: '/admin/projects' },
+        { title: 'Service Media', value: stats.serviceMedia, icon: <FiImage />, color: 'bg-purple-500', link: '/admin/services' },
+        { title: 'Total Enquiries', value: stats.enquiries, icon: <FiInbox />, color: 'bg-blue-500', link: '/admin/enquiries' },
         { title: 'New Enquiries', value: stats.newEnquiries, icon: <FiMail />, color: 'bg-red-500', link: '/admin/enquiries' },
     ];
 
     return (
         <div>
             <h1 className="text-3xl font-bold text-primary mb-8">Dashboard Overview</h1>
-            
+
             {/* Stat Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
                 {statCards.map((card, index) => (
@@ -82,7 +78,7 @@ const Dashboard = () => {
                     </Link>
                 ))}
             </div>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Recent Enquiries */}
                 <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">

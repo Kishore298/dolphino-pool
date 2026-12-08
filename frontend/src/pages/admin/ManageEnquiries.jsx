@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { FiTrash2 } from 'react-icons/fi';
 import api from '../../utils/api';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const ManageEnquiries = () => {
     const [enquiries, setEnquiries] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [deleteId, setDeleteId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         fetchEnquiries();
@@ -32,15 +35,22 @@ const ManageEnquiries = () => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this enquiry?')) {
-            try {
-                await api.delete(`/enquiries/${id}`);
-                toast.success('Enquiry deleted');
-                fetchEnquiries();
-            } catch (error) {
-                toast.error('Failed to delete enquiry');
-            }
+    const handleDelete = (id) => {
+        setDeleteId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteId) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`/enquiries/${deleteId}`);
+            toast.success('Enquiry deleted');
+            setDeleteId(null);
+            fetchEnquiries();
+        } catch (error) {
+            toast.error('Failed to delete enquiry');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -123,6 +133,16 @@ const ManageEnquiries = () => {
                     </table>
                 </div>
             </div>
+
+            <ConfirmModal
+                isOpen={Boolean(deleteId)}
+                title="Delete Enquiry"
+                message="Are you sure you want to delete this enquiry? This action cannot be undone."
+                confirmText="Delete Enquiry"
+                isProcessing={isDeleting}
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleteId(null)}
+            />
         </div>
     );
 };
