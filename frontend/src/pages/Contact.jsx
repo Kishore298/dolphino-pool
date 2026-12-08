@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaWhatsapp } from 'react-icons/fa';
+import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaWhatsapp, FaUserTie, FaFileInvoice } from 'react-icons/fa';
 import api from '../utils/api';
 import SEO from '../components/SEO';
+import { BUSINESS_INFO } from '../utils/businessInfo';
 
 const Contact = () => {
     const [settings, setSettings] = useState(null);
@@ -42,7 +43,14 @@ const Contact = () => {
         }
     };
 
-    const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || '916379388498'}`;
+    const whatsappNumber = settings?.whatsapp || BUSINESS_INFO.whatsapp;
+    const whatsappLink = `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`;
+    const displayPhone = settings?.phone || BUSINESS_INFO.phone;
+    const displayEmail = settings?.email || BUSINESS_INFO.email;
+    const displayAddress = settings?.address || BUSINESS_INFO.address;
+    const displayOwner = settings?.ownerName || BUSINESS_INFO.ownerName;
+    const displayGstin = settings?.gstin || BUSINESS_INFO.gstin;
+    const displayServiceAreas = settings?.serviceAreas || BUSINESS_INFO.serviceAreas;
 
     return (
         <motion.div
@@ -52,11 +60,17 @@ const Contact = () => {
             transition={{ duration: 0.5 }}
             className="pt-24"
         >
-            <SEO title="Contact Us" url="/contact" description="Have a project in mind? Contact Dolphino to discuss your swimming pool and water feature requirements." />
+            <SEO
+                title="Contact Us - Swimming Pool Construction Across Tamil Nadu"
+                url="/contact"
+                settings={settings}
+                keywords="contact Dolphino Swimming Pool Construction, Sivakasi, Virudhunagar, Tamil Nadu swimming pool builder, K. Subburaj, pool quote Tamil Nadu"
+                description={`Contact ${BUSINESS_INFO.name} (${displayOwner}) at ${displayPhone}. Headquartered in Sivakasi, Virudhunagar District, providing swimming pool & water feature construction all over Tamil Nadu.`}
+            />
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Contact Us</h1>
                 <p className="text-gray-300 max-w-2xl mx-auto">
-                    Have a project in mind? Let's discuss your requirements and turn your vision into reality.
+                    Have a project in mind anywhere in Tamil Nadu? Let's discuss your requirements and turn your vision into reality.
                 </p>
             </div>
 
@@ -74,8 +88,8 @@ const Contact = () => {
                                 </div>
                                 <div>
                                     <h4 className="font-bold text-gray-800 text-lg mb-1">Phone</h4>
-                                    <a href={`tel:${settings?.phone?.replace(/[^0-9+]/g, '')}`} className="text-gray-600 hover:text-secondary text-lg transition-colors">
-                                        {settings?.phone || '+91 63793 88498'}
+                                    <a href={`tel:${displayPhone.replace(/[^0-9+]/g, '')}`} className="text-gray-600 hover:text-secondary text-lg transition-colors">
+                                        {displayPhone}
                                     </a>
                                 </div>
                             </div>
@@ -87,7 +101,7 @@ const Contact = () => {
                                 <div>
                                     <h4 className="font-bold text-gray-800 text-lg mb-1">WhatsApp</h4>
                                     <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-secondary text-lg transition-colors">
-                                        {settings?.whatsapp || '+91 63793 88498'}
+                                        {displayPhone}
                                     </a>
                                 </div>
                             </div>
@@ -98,8 +112,8 @@ const Contact = () => {
                                 </div>
                                 <div>
                                     <h4 className="font-bold text-gray-800 text-lg mb-1">Email</h4>
-                                    <a href={`mailto:${settings?.email}`} className="text-gray-600 hover:text-secondary text-lg transition-colors">
-                                        {settings?.email || 'info@dolphino.in'}
+                                    <a href={`mailto:${displayEmail}`} className="text-gray-600 hover:text-secondary text-lg transition-colors">
+                                        {displayEmail}
                                     </a>
                                 </div>
                             </div>
@@ -109,10 +123,30 @@ const Contact = () => {
                                     <FaMapMarkerAlt />
                                 </div>
                                 <div>
-                                    <h4 className="font-bold text-gray-800 text-lg mb-1">Location</h4>
-                                    <p className="text-gray-600 text-lg">
-                                        {settings?.address || 'Chennai, Tamil Nadu, India'}
+                                    <h4 className="font-bold text-gray-800 text-lg mb-1">Address</h4>
+                                    <p className="text-gray-600 text-base leading-relaxed">
+                                        {displayAddress}
                                     </p>
+                                    <p className="text-xs font-semibold text-secondary mt-1.5 uppercase tracking-wider">
+                                        Service Coverage: {displayServiceAreas}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="pt-6 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="flex items-center bg-gray-50 p-4 rounded-xl">
+                                    <FaUserTie className="text-secondary text-xl mr-3 flex-shrink-0" />
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase font-semibold">Proprietor</p>
+                                        <p className="font-bold text-primary">{displayOwner}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center bg-gray-50 p-4 rounded-xl">
+                                    <FaFileInvoice className="text-secondary text-xl mr-3 flex-shrink-0" />
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase font-semibold">GSTIN</p>
+                                        <p className="font-bold text-primary uppercase">{displayGstin}</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>

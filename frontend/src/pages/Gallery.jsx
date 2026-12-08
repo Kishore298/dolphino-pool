@@ -119,7 +119,16 @@ const Gallery = () => {
             transition={{ duration: 0.5 }}
             className="pt-24 min-h-screen bg-white pb-20"
         >
-            <SEO title="Gallery" url="/gallery" description="A visual showcase of our finest swimming pool and water feature works." />
+            <SEO
+                title={activeService ? `${activeService.name} Gallery` : 'Works & Media Gallery'}
+                url="/gallery"
+                keywords={`${activeService ? `${activeService.name}, ` : ''}swimming pool gallery Tamil Nadu, FRP pool photos, civil pool videos, water features Tamil Nadu, Dolphino`}
+                description={
+                    activeService
+                        ? `Browse completed ${activeService.name} photos and walkthrough videos built across Tamil Nadu by Dolphino.`
+                        : 'A visual showcase of our completed swimming pools, fountains, waterfalls, and rain dance setups across Tamil Nadu.'
+                }
+            />
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Gallery</h1>
                 <p className="text-gray-300 max-w-2xl mx-auto">

@@ -50,6 +50,9 @@ const ManageServices = () => {
                 benefits: Array.isArray(service.benefits) ? service.benefits.join('\n') : '',
                 mainImage: service.mainImage || '',
                 galleryImages: Array.isArray(service.galleryImages) ? service.galleryImages : [],
+                seoTitle: service.seoTitle || '',
+                seoDescription: service.seoDescription || '',
+                seoKeywords: service.seoKeywords || '',
                 displayOrder: service.displayOrder ?? 0,
                 isPublished: service.isPublished !== false,
             });
@@ -65,6 +68,9 @@ const ManageServices = () => {
                 benefits: '',
                 mainImage: '',
                 galleryImages: [],
+                seoTitle: '',
+                seoDescription: '',
+                seoKeywords: '',
                 displayOrder: 0,
                 isPublished: true
             });
@@ -339,6 +345,28 @@ const ManageServices = () => {
                                 ) : (
                                     <p className="text-xs text-gray-400 py-4 text-center">No media uploaded yet.</p>
                                 )}
+                            </div>
+
+                            {/* SEO Metadata (Optional) */}
+                            <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50 space-y-4">
+                                <div>
+                                    <h4 className="text-sm font-bold text-gray-800">SEO Settings (Optional)</h4>
+                                    <p className="text-xs text-gray-500">Leave blank to auto-generate Tamil Nadu construction SEO from service details.</p>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">SEO Title</label>
+                                        <input type="text" {...register("seoTitle")} placeholder="e.g. FRP Swimming Pool Construction in Tamil Nadu" className="w-full px-3 py-2 border rounded-md bg-white text-sm" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">SEO Keywords</label>
+                                        <input type="text" {...register("seoKeywords")} placeholder="e.g. FRP pool Tamil Nadu, readymade pool" className="w-full px-3 py-2 border rounded-md bg-white text-sm" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-700 mb-1">SEO Meta Description</label>
+                                    <textarea {...register("seoDescription")} rows="2" placeholder="Brief search engine summary..." className="w-full px-3 py-2 border rounded-md bg-white text-sm"></textarea>
+                                </div>
                             </div>
 
                             <div className="flex space-x-6 items-center">

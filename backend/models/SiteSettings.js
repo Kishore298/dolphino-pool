@@ -11,10 +11,15 @@ const defaultSpaces = [
 
 const siteSettingsSchema = new mongoose.Schema({
     businessName: { type: String, default: 'Dolphino Swimming Pool Construction' },
-    phone: { type: String },
-    whatsapp: { type: String },
-    email: { type: String },
-    address: { type: String },
+    ownerName: { type: String, default: 'K. Subburaj' },
+    gstin: { type: String, default: '33MRKPS6526G1Z8' },
+    phone: { type: String, default: '+91 63793 88498' },
+    whatsapp: { type: String, default: '916379388498' },
+    email: { type: String, default: 'info@dolphino.in' },
+    address: {
+        type: String,
+        default: '1/204, Sakkammalpuram, Sivakasi to Thiruvengadam Main Road, Ammaiyarpatti, Sevalpatti Post, Vembakottai Taluka, Virudhunagar District, Tamil Nadu - 626140'
+    },
     googleMapsUrl: { type: String },
     instagramUrl: { type: String },
     facebookUrl: { type: String },
@@ -37,7 +42,7 @@ const siteSettingsSchema = new mongoose.Schema({
     },
 
     aboutContent: { type: String },
-    serviceAreas: { type: String },
+    serviceAreas: { type: String, default: 'All over Tamil Nadu' },
     footerContent: { type: String }
 }, { timestamps: true });
 

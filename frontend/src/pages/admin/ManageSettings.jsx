@@ -134,10 +134,18 @@ const ManageSettings = () => {
                     {/* General Info */}
                     <div>
                         <h3 className="text-xl font-bold text-primary mb-4 border-b pb-2">General Information</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Business Name</label>
                                 <input type="text" {...register("businessName")} className="w-full px-4 py-2 border rounded-md" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Owner / Proprietor Name</label>
+                                <input type="text" {...register("ownerName")} placeholder="K. Subburaj" className="w-full px-4 py-2 border rounded-md" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">GSTIN</label>
+                                <input type="text" {...register("gstin")} placeholder="33MRKPS6526G1Z8" className="w-full px-4 py-2 border rounded-md uppercase" />
                             </div>
                         </div>
                     </div>
@@ -158,9 +166,13 @@ const ManageSettings = () => {
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                                 <input type="email" {...register("email")} className="w-full px-4 py-2 border rounded-md" />
                             </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Service Areas</label>
+                                <input type="text" {...register("serviceAreas")} placeholder="All over Tamil Nadu" className="w-full px-4 py-2 border rounded-md" />
+                            </div>
                             <div className="md:col-span-2">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                                <input type="text" {...register("address")} className="w-full px-4 py-2 border rounded-md" />
+                                <textarea rows="2" {...register("address")} className="w-full px-4 py-2 border rounded-md"></textarea>
                             </div>
                             <div className="md:col-span-2">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Google Maps Embed URL</label>

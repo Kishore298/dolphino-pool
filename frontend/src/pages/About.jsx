@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import api from '../utils/api';
 import WhyChooseUs from '../components/home/WhyChooseUs';
+import SEO from '../components/SEO';
 
 const About = () => {
     const [settings, setSettings] = useState(null);
@@ -37,6 +38,13 @@ const About = () => {
             transition={{ duration: 0.5 }}
             className="pt-24"
         >
+            <SEO
+                title="About Us - Swimming Pool Builders Serving All Over Tamil Nadu"
+                url="/about"
+                settings={settings}
+                keywords="about Dolphino Swimming Pool Construction, K. Subburaj, swimming pool contractors Tamil Nadu, Sivakasi, Virudhunagar"
+                description="Learn about Dolphino Swimming Pool Construction, led by K. Subburaj, delivering FRP pools, civil swimming pools, fountains, and water features all over Tamil Nadu."
+            />
             {/* Page Header */}
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">About Dolphino</h1>

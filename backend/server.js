@@ -64,6 +64,11 @@ app.get('/sitemap.xml', async (req, res) => {
         <priority>1.0</priority>
     </url>
     <url>
+        <loc>${baseUrl}/about</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>${baseUrl}/services</loc>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>

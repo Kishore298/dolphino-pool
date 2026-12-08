@@ -57,7 +57,16 @@ const Home = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
         >
-            <SEO title="Home" description={settings?.heroSubheading} />
+            <SEO
+                title="Swimming Pool & Water Feature Construction Across Tamil Nadu"
+                url="/"
+                settings={settings}
+                description={
+                    settings?.heroSubheading ||
+                    'Leading swimming pool construction company serving all over Tamil Nadu — FRP readymade pools, civil swimming pools, fountains, waterfalls, and rain dance setups.'
+                }
+                keywords="swimming pool construction Tamil Nadu, FRP readymade swimming pool, civil swimming pool builders Tamil Nadu, cascade waterfall, ring fountain, rain dance setup, Dolphino"
+            />
             <Hero settings={settings} />
             <AboutPreview settings={settings} />
             <ServicesSection services={services} />

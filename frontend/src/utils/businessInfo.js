@@ -1,0 +1,16 @@
+export const BUSINESS_INFO = {
+    name: 'Dolphino Swimming Pool Construction',
+    ownerName: 'K. Subburaj',
+    gstin: '33MRKPS6526G1Z8',
+    phone: '+91 63793 88498',
+    whatsapp: '916379388498',
+    email: 'info@dolphino.in',
+    address: '1/204, Sakkammalpuram, Sivakasi to Thiruvengadam Main Road, Ammaiyarpatti, Sevalpatti Post, Vembakottai Taluka, Virudhunagar District, Tamil Nadu - 626140',
+    locality: 'Sivakasi',
+    district: 'Virudhunagar District',
+    state: 'Tamil Nadu',
+    postalCode: '626140',
+    country: 'IN',
+    serviceAreas: 'All over Tamil Nadu',
+    siteUrl: 'https://dolphino.in',
+};

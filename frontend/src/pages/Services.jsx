@@ -33,6 +33,8 @@ const Services = () => {
 
     const categories = ['Swimming Pools', 'Water Features', 'Recreational Water Features'];
 
+    const serviceKeywords = services.map(s => s.name).join(', ');
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -41,7 +43,12 @@ const Services = () => {
             transition={{ duration: 0.5 }}
             className="pt-24 min-h-screen bg-gray-50 pb-20"
         >
-            <SEO title="Our Services" url="/services" description="Explore our comprehensive range of swimming pool construction and custom water feature solutions." />
+            <SEO
+                title="Our Services - Pools & Water Features Across Tamil Nadu"
+                url="/services"
+                keywords={`${serviceKeywords ? `${serviceKeywords}, ` : ''}swimming pool construction Tamil Nadu, water features Tamil Nadu`}
+                description="Explore our swimming pool and water feature construction services available all over Tamil Nadu — FRP pools, civil pools, fountains, waterfalls, and rain dance systems."
+            />
             <div className="bg-navy-900 py-20 px-4 text-center">
                 <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Our Services</h1>
                 <p className="text-gray-300 max-w-2xl mx-auto">

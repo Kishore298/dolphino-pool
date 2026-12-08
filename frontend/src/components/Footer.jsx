@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaInstagram, FaFacebookF, FaYoutube, FaWhatsapp } from 'react-icons/fa';
 import api from '../utils/api';
+import { BUSINESS_INFO } from '../utils/businessInfo';
 
 const Footer = () => {
     const [settings, setSettings] = useState({});
@@ -23,7 +24,13 @@ const Footer = () => {
         fetchData();
     }, []);
 
-    const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || '916379388498'}`;
+    const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || BUSINESS_INFO.whatsapp}`;
+    const displayAddress = settings?.address || BUSINESS_INFO.address;
+    const displayPhone = settings?.phone || BUSINESS_INFO.phone;
+    const displayEmail = settings?.email || BUSINESS_INFO.email;
+    const displayOwner = settings?.ownerName || BUSINESS_INFO.ownerName;
+    const displayGstin = settings?.gstin || BUSINESS_INFO.gstin;
+    const displayServiceAreas = settings?.serviceAreas || BUSINESS_INFO.serviceAreas;
 
     return (
         <footer className="bg-primary text-white pt-16 pb-24 lg:pb-8 relative z-10 mt-auto">
@@ -81,25 +88,31 @@ const Footer = () => {
                     {/* Contact */}
                     <div className="lg:col-span-3">
                         <h4 className="text-xl font-bold mb-6 text-white border-b border-navy-800 pb-2 inline-block">Contact Us</h4>
-                        <ul className="space-y-4 text-gray-300">
+                        <ul className="space-y-4 text-gray-300 text-sm">
                             <li className="flex items-start">
                                 <FaMapMarkerAlt className="mt-1 mr-3 text-secondary flex-shrink-0" />
-                                <span>{settings?.address || 'Chennai, Tamil Nadu, India'}</span>
+                                <span className="leading-relaxed">{displayAddress}</span>
                             </li>
                             <li className="flex items-center">
                                 <FaPhoneAlt className="mr-3 text-secondary flex-shrink-0" />
-                                <a href={`tel:${settings?.phone?.replace(/[^0-9+]/g, '')}`} className="hover:text-secondary transition-colors">{settings?.phone || '+91 63793 88498'}</a>
+                                <a href={`tel:${displayPhone.replace(/[^0-9+]/g, '')}`} className="hover:text-secondary transition-colors">{displayPhone}</a>
                             </li>
                             <li className="flex items-center">
                                 <FaEnvelope className="mr-3 text-secondary flex-shrink-0" />
-                                <a href={`mailto:${settings?.email}`} className="hover:text-secondary transition-colors">{settings?.email || 'info@dolphino.in'}</a>
+                                <a href={`mailto:${displayEmail}`} className="hover:text-secondary transition-colors">{displayEmail}</a>
+                            </li>
+                            <li className="pt-2 border-t border-navy-800 text-xs text-gray-300 space-y-1">
+                                <p><span className="text-gray-400">Proprietor:</span> <span className="font-semibold text-white">{displayOwner}</span></p>
+                                <p><span className="text-gray-400">GSTIN:</span> <span className="font-semibold text-white uppercase">{displayGstin}</span></p>
+                                <p><span className="text-gray-400">Service Area:</span> <span className="font-semibold text-accent">{displayServiceAreas}</span></p>
                             </li>
                         </ul>
                     </div>
                 </div>
 
-                <div className="border-t border-navy-800 pt-6 flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
-                    <p>&copy; {new Date().getFullYear()} {settings?.businessName || 'Dolphino Swimming Pool Construction'}. All rights reserved.</p>
+                <div className="border-t border-navy-800 pt-6 flex flex-col md:flex-row justify-between items-center gap-2 text-sm text-gray-400">
+                    <p>&copy; {new Date().getFullYear()} {settings?.businessName || BUSINESS_INFO.name}. All rights reserved.</p>
+                    <p className="text-xs">GSTIN: {displayGstin} &middot; {displayServiceAreas}</p>
                 </div>
             </div>
 

@@ -6,6 +6,7 @@ import { FiGrid, FiImage, FiVideo, FiArrowRight } from 'react-icons/fi';
 import api from '../utils/api';
 import NotFound from './NotFound';
 import SEO from '../components/SEO';
+import { BUSINESS_INFO } from '../utils/businessInfo';
 import { buildWorksList } from '../utils/media';
 import WorkMediaCard from '../components/WorkMediaCard';
 import MediaLightbox from '../components/MediaLightbox';
@@ -86,7 +87,25 @@ const ServiceDetails = () => {
     }
 
     const whatsappMessage = encodeURIComponent(`Hello Dolphino, I am interested in ${service.name}. I would like to discuss my requirement.`);
-    const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || '916379388498'}?text=${whatsappMessage}`;
+    const whatsappLink = `https://wa.me/${settings?.whatsapp?.replace(/[^0-9]/g, '') || BUSINESS_INFO.whatsapp}?text=${whatsappMessage}`;
+
+    const serviceSchema = {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "name": service.name,
+        "serviceType": service.category,
+        "description": service.seoDescription || service.shortDescription || service.detailedDescription?.substring(0, 160),
+        "areaServed": {
+            "@type": "State",
+            "name": "Tamil Nadu",
+        },
+        "provider": {
+            "@type": "LocalBusiness",
+            "name": settings?.businessName || BUSINESS_INFO.name,
+            "telephone": settings?.phone || BUSINESS_INFO.phone,
+            "address": settings?.address || BUSINESS_INFO.address,
+        },
+    };
 
     return (
         <motion.div
@@ -96,10 +115,20 @@ const ServiceDetails = () => {
             transition={{ duration: 0.5 }}
             className="pt-24 bg-white pb-20"
         >
-            <SEO 
-                title={service.name} 
-                description={service.shortDescription || service.detailedDescription?.substring(0, 160)} 
-                url={`/services/${slug}`} 
+            <SEO
+                title={service.seoTitle || `${service.name} in Tamil Nadu`}
+                description={
+                    service.seoDescription ||
+                    `${service.shortDescription || service.detailedDescription?.substring(0, 140)} Built all over Tamil Nadu by Dolphino Swimming Pool Construction.`
+                }
+                keywords={
+                    service.seoKeywords ||
+                    `${service.name}, ${service.category}, ${service.name} Tamil Nadu, swimming pool construction Tamil Nadu, Dolphino`
+                }
+                image={service.mainImage}
+                url={`/services/${slug}`}
+                settings={settings}
+                structuredData={serviceSchema}
             />
             {/* Breadcrumbs */}
             <div className="bg-gray-50 border-b border-gray-200 py-4">

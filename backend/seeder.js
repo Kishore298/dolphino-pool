@@ -37,10 +37,13 @@ const seedData = async () => {
         await SiteSettings.deleteMany();
         await SiteSettings.create({
             businessName: 'Dolphino Swimming Pool Construction',
-            phone: '+91 98765 43210',
-            whatsapp: '919876543210',
+            ownerName: 'K. Subburaj',
+            gstin: '33MRKPS6526G1Z8',
+            phone: '+91 63793 88498',
+            whatsapp: '916379388498',
             email: 'info@dolphino.in',
-            address: 'Chennai, Tamil Nadu, India'
+            address: '1/204, Sakkammalpuram, Sivakasi to Thiruvengadam Main Road, Ammaiyarpatti, Sevalpatti Post, Vembakottai Taluka, Virudhunagar District, Tamil Nadu - 626140',
+            serviceAreas: 'All over Tamil Nadu'
         });
 
         // Delete existing data
