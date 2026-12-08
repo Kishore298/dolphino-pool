@@ -41,7 +41,7 @@ const seedData = async () => {
             gstin: '33MRKPS6526G1Z8',
             phone: '+91 63793 88498',
             whatsapp: '916379388498',
-            email: 'info@dolphino.in',
+            email: 'Dolphinoswim@gmail.com',
             address: '1/204, Sakkammalpuram, Sivakasi to Thiruvengadam Main Road, Ammaiyarpatti, Sevalpatti Post, Vembakottai Taluka, Virudhunagar District, Tamil Nadu - 626140',
             serviceAreas: 'All over Tamil Nadu'
         });
